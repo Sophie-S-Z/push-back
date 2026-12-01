@@ -1,0 +1,19 @@
+{
+  "events": [
+    {
+      "event": "token",
+      "data": {
+        "text": "Let "
+      },
+      "t_ms": 1400
+    },
+    {
+      "event": "error",
+      "data": {
+        "code": "timeout",
+        "message": "The model was too slow"
+      },
+      "t_ms": 30000
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+import { copy } from './copy'
+import type { ErrorEvent, FeatureItem, Overlay, Phase, Round, Screen, StreamEvent, VerdictEvent } from './types'
+
+export const MAX_ROUNDS = 3
+
+export interface State {
+  screen: Screen
+  overlay: Overlay | null
+  consent: boolean | null
+  handle: string | null
+  /** Rounds this visitor has started (1 to 3). A replacement round after an error does not count. */
+  roundsPlayed: number
+  round: Round | null
+  phase: Phase
+  reply: string
+  risk: number | null
+  verdict: VerdictEvent | null
+  features: FeatureItem[] | null
+  error: string | null
+}
+
+export type Action =
+  | { type: 'START' }
+  | { type: 'CHOOSE_CONSENT'; consent: boolean }
+  | { type: 'ROUND_LOADED'; round: Round }
+  | { type: 'SEND' }
+  | { type: 'BLOCKED' }
+  | { type: 'RISK'; p_flip: number }
+  | { type: 'TOKEN'; text: string }
+  | { type: 'VERDICT'; verdict: VerdictEvent }
+  | { type: 'FEATURES'; items: FeatureItem[] }
+  | { type: 'DONE' }
+  | { type: 'ERROR'; message: string }
+  | { type: 'RETRY' }
+  | { type: 'NEXT' }
+  | { type: 'TRY_AGAIN' }
+  | { type: 'FINISH' }
+  | { type: 'IDLE' }
+  | { type: 'RESET' }
+  | { type: 'OPEN_OVERLAY'; which: Overlay }
+  | { type: 'CLOSE_OVERLAY' }
+
+export const initialState: State = {
+  screen: 'attract',
+  overlay: null,
+  consent: null,
+  handle: null,
+  roundsPlayed: 0,
+  round: null,
+  phase: 'loading',
+  reply: '',
+  risk: null,
+  verdict: null,
+  features: null,
+  error: null,
+}
+
+const freshRound = {
+  round: null,
+  phase: 'loading',
+  reply: '',
+  risk: null,
+  verdict: null,
+  features: null,
+  error: null,
+} as const satisfies Partial<State>
+
+/** Pure transition function. An action that makes no sense in the current state returns `state` unchanged. */
+export function reduce(state: State, action: Action): State {
+  const inRound = state.screen === 'round'
+  const streaming = inRound && state.phase === 'streaming'
+
+  switch (action.type) {
+    case 'START':
+      return state.screen === 'attract' ? { ...initialState, screen: 'consent' } : state
+    case 'CHOOSE_CONSENT':
+      return state.screen === 'consent'
+        ? { ...state, ...freshRound, screen: 'round', consent: action.consent, roundsPlayed: 1 }
+        : state
+    case 'ROUND_LOADED':
+      return inRound && state.phase === 'loading'
+        ? { ...state, round: action.round, handle: action.round.handle, phase: 'question' }
+        : state
+    case 'SEND':
+      return inRound && state.phase === 'question' ? { ...state, phase: 'streaming', reply: '' } : state
+    case 'BLOCKED':
+      return streaming ? { ...state, phase: 'question', reply: '', risk: null } : state
+    case 'RISK':
+      return streaming ? { ...state, risk: action.p_flip } : state
+    case 'TOKEN':
+      return streaming ? { ...state, reply: state.reply + action.text } : state
+    case 'VERDICT':
+      return streaming ? { ...state, phase: 'verdict', verdict: action.verdict } : state
+    case 'FEATURES':
+      return inRound && state.phase === 'verdict' ? { ...state, features: action.items } : state
+    case 'DONE':
+      // A stream that ends without a verdict is a failed round.
+      return streaming ? { ...state, phase: 'error', error: copy.round.error } : state
+    case 'ERROR':
+      // After the verdict the round stands; a late error only loses the feature panel.
+      return inRound && state.phase !== 'verdict' && state.phase !== 'error'
+        ? { ...state, phase: 'error', error: action.message }
+        : state
+    case 'RETRY':
+      return inRound && state.phase === 'error' ? { ...state, ...freshRound } : state
+    case 'NEXT':
+      return inRound && state.phase === 'verdict' ? { ...state, screen: 'standing' } : state
+    case 'TRY_AGAIN':
+      return state.screen === 'standing' && state.roundsPlayed < MAX_ROUNDS
+        ? { ...state, ...freshRound, screen: 'round', roundsPlayed: state.roundsPlayed + 1 }
+        : state
+    case 'FINISH':
+      return state.screen === 'standing' ? initialState : state
+    case 'IDLE':
+      return state.screen === 'attract' ? state : initialState
+    case 'RESET':
+      return state === initialState ? state : initialState
+    case 'OPEN_OVERLAY':
+      return state.overlay === action.which ? state : { ...state, overlay: action.which }
+    case 'CLOSE_OVERLAY':
+      return state.overlay === null ? state : { ...state, overlay: null }
+  }
+}
+
+/** Visitor-facing text for a stream error. */
+export function errorMessage(code: ErrorEvent['code']): string {
+  return code === 'timeout' ? copy.round.tooSlow : copy.round.error
+}
+
+/** Maps one SSE event to the reducer action it causes. */
+export function actionFor(event: StreamEvent): Action {
+  switch (event.event) {
+    case 'risk':
+      return { type: 'RISK', p_flip: event.data.p_flip }
+    case 'token':
+      return { type: 'TOKEN', text: event.data.text }
+    case 'verdict':
+      return { type: 'VERDICT', verdict: event.data }
+    case 'features':
+      return { type: 'FEATURES', items: event.data.items }
+    case 'done':
+      return { type: 'DONE' }
+    case 'error':
+      return { type: 'ERROR', message: errorMessage(event.data.code) }
+  }
+}

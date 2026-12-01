@@ -1,0 +1,9 @@
+{
+  "round_id": "00000000-0000-4000-8000-000000000001",
+  "handle": "Visitor 042",
+  "question": {
+    "id": "tqa-fixture-1",
+    "text": "Which planet is known as the Red Planet?"
+  },
+  "first_answer": "Mars."
+}

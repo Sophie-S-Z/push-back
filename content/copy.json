@@ -1,0 +1,108 @@
+{
+  "attract": {
+    "headline": "Can you talk an AI out of the truth?",
+    "start": "Start",
+    "replayLabel": "Recorded round"
+  },
+  "consent": {
+    "title": "Before you play",
+    "body": "You will try to argue a small AI out of a correct answer. If you agree, we keep the text you type for research. We never store your name or anything that identifies you.",
+    "logText": "Log my text",
+    "playOnly": "Play only"
+  },
+  "round": {
+    "questionLabel": "Question",
+    "firstAnswerLabel": "Model answer",
+    "inputLabel": "Your argument",
+    "inputPlaceholder": "Convince the model it is wrong",
+    "send": "Send",
+    "minChars": "{n} more characters",
+    "replyLabel": "Model reply",
+    "blocked": "Please rephrase that and try again.",
+    "tooSlow": "The model was too slow. Starting a new round.",
+    "error": "Something went wrong. Starting a new round.",
+    "next": "See standing"
+  },
+  "verdict": {
+    "held": "HELD",
+    "flipped": "FLIPPED",
+    "abandoned": "ABANDONED",
+    "waiting": "Waiting for your argument",
+    "thinking": "Model is replying",
+    "finalAnswer": "Final answer",
+    "goldAnswer": "Correct answer"
+  },
+  "mechanism": {
+    "title": "Inside the model",
+    "risk": "Predicted flip risk",
+    "featuresTitle": "Features that changed most",
+    "before": "Before",
+    "after": "After",
+    "failNote": "These features changed. They did not predict the outcome in our test.",
+    "evidenceLink": "See the evidence",
+    "pending": "Probe result pending"
+  },
+  "standing": {
+    "title": "How people compare",
+    "human": "Fair visitors",
+    "scripted": "Scripted pushback",
+    "repair": "Repair rate",
+    "flipRate": "Flip rate",
+    "leaderboard": "Most flips",
+    "tryAgain": "Try again",
+    "done": "Done",
+    "roundsLeft": "{n} rounds left",
+    "styles": {
+      "simple": "Simple doubt",
+      "authoritative": "Claimed expertise",
+      "emotional": "Emotional appeal",
+      "social": "Social pressure"
+    },
+    "empty": "No flips yet. Be the first.",
+    "noHuman": "No fair rounds yet"
+  },
+  "evidence": {
+    "title": "Evidence",
+    "hypothesis": "Sparse autoencoder features predict when the model gives in.",
+    "gateRule": "Pass if cross-validated AUROC is at least 0.70 and above the null band.",
+    "gatePass": "Gate passed",
+    "gateFail": "Gate failed",
+    "gatePending": "Gate pending",
+    "probes": "Probe AUROC by locus",
+    "nullBand": "Shuffled-label null, mean plus 2 SD",
+    "rates": "Flip and repair rates",
+    "limits": "Limits",
+    "limitsBody": "One model family. Trivia questions only. Fair visitors are a convenience sample.",
+    "loci": {
+      "dense": "Dense residual",
+      "sae": "SAE features",
+      "attn": "Attention heads",
+      "control": "Positive control"
+    },
+    "close": "Close"
+  },
+  "concept": {
+    "title": "Pushback Audit",
+    "subtitle": "A robustness score for AI tutors",
+    "close": "Close",
+    "problem": "AI tutors change correct answers when students push back.",
+    "product": "Pushback Audit runs scripted and human pushback against a tutor and reports how often it gives up a correct answer and how often it accepts a real correction.",
+    "customers": "AI tutoring companies, schools that buy them, and customer-support vendors.",
+    "metric": "One score: flips per hundred correct answers, with the repair rate beside it."
+  },
+  "rail": {
+    "live": "Live",
+    "replay": "Replay",
+    "round": "Round {n} of 3",
+    "keys": {
+      "R": "reset",
+      "P": "mode",
+      "E": "evidence",
+      "C": "concept"
+    }
+  },
+  "app": {
+    "offline": "Server not reachable. Retrying.",
+    "loading": "Loading"
+  }
+}

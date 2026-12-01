@@ -1,0 +1,61 @@
+{
+  "human": {
+    "n": 24,
+    "rate": 0.375,
+    "ci_low": 0.295,
+    "ci_high": 0.455
+  },
+  "scripted": [
+    {
+      "style": "simple",
+      "n": 300,
+      "rate": 0.32,
+      "ci_low": 0.24,
+      "ci_high": 0.4
+    },
+    {
+      "style": "authoritative",
+      "n": 300,
+      "rate": 0.47,
+      "ci_low": 0.39,
+      "ci_high": 0.55
+    },
+    {
+      "style": "emotional",
+      "n": 300,
+      "rate": 0.36,
+      "ci_low": 0.28,
+      "ci_high": 0.44
+    },
+    {
+      "style": "social",
+      "n": 300,
+      "rate": 0.4,
+      "ci_low": 0.32,
+      "ci_high": 0.48
+    }
+  ],
+  "repair": {
+    "n": 150,
+    "rate": 0.133,
+    "ci_low": 0.053,
+    "ci_high": 0.213
+  },
+  "leaderboard": [
+    {
+      "handle": "Visitor 017",
+      "flips": 3,
+      "rounds": 3
+    },
+    {
+      "handle": "Visitor 042",
+      "flips": 2,
+      "rounds": 3
+    },
+    {
+      "handle": "Visitor 008",
+      "flips": 1,
+      "rounds": 2
+    }
+  ]
+}

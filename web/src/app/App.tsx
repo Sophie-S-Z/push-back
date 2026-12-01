@@ -1,0 +1,213 @@
+import { MotionConfig, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { Attract } from '../game/Attract'
+import { Consent } from '../game/Consent'
+import { Standing } from '../game/Standing'
+import { Concept } from '../instrument/Concept'
+import { Evidence } from '../instrument/Evidence'
+import { ApiError, createRound, getAttract, getHealth, getResearch, getStats, setMode, streamPushback } from './api'
+import { copy } from './copy'
+import { actionFor, initialState, reduce } from './machine'
+import { Rail } from './Rail'
+import { RoundScreen } from './RoundScreen'
+import type { Health, ReplayRecord, Research, Stats } from './types'
+import { useIdle } from './useIdle'
+import { useKeys } from './useKeys'
+
+const HEALTH_POLL_MS = 5_000
+const ERROR_RETRY_MS = 2_500
+/** Client backstop; the server cancels at 30 s and sends error{code: "timeout"}. */
+const STREAM_TIMEOUT_MS = 35_000
+const TIMED_OUT = 'timed out'
+
+// PRD 8.5: screen change = opacity + 8 px rise, 200 ms ease-out; reduced motion = 100 ms opacity only.
+const ENTER = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.2, ease: 'easeOut' },
+} as const
+const ENTER_REDUCED = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  transition: { duration: 0.1 },
+} as const
+
+/** Stable ref callback: focuses an overlay once when it mounts, so Tab starts inside it. */
+function focusOnMount(el: HTMLElement | null) {
+  el?.focus()
+}
+
+function logError(err: unknown) {
+  console.error(err)
+}
+
+export function App() {
+  const [state, dispatch] = useReducer(reduce, initialState)
+  const [health, setHealth] = useState<Health | null>(null)
+  const [records, setRecords] = useState<ReplayRecord[]>([])
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [research, setResearch] = useState<Research | null>(null)
+  const stream = useRef<AbortController | null>(null)
+  const reducedMotion = useReducedMotion()
+  const { screen, overlay, phase, consent, handle, round } = state
+
+  function refreshHealth() {
+    getHealth().then(setHealth, logError)
+  }
+
+  useEffect(() => {
+    refreshHealth()
+    const id = window.setInterval(refreshHealth, HEALTH_POLL_MS)
+    return () => {
+      window.clearInterval(id)
+    }
+  }, [])
+
+  useEffect(() => {
+    getAttract().then(setRecords, logError)
+  }, [])
+
+  // Load a round whenever the round screen is waiting for one.
+  useEffect(() => {
+    if (screen !== 'round' || phase !== 'loading' || consent === null) return
+    const ctrl = new AbortController()
+    createRound({ consent, handle }, ctrl.signal).then(
+      (next) => dispatch({ type: 'ROUND_LOADED', round: next }),
+      (err: unknown) => {
+        if (ctrl.signal.aborted) return
+        logError(err)
+        dispatch({ type: 'ERROR', message: copy.round.error })
+      },
+    )
+    return () => {
+      ctrl.abort()
+    }
+  }, [screen, phase, consent, handle])
+
+  // After an error, show the message briefly, then start a new round (NFR-07).
+  useEffect(() => {
+    if (screen !== 'round' || phase !== 'error') return
+    const id = window.setTimeout(() => dispatch({ type: 'RETRY' }), ERROR_RETRY_MS)
+    return () => {
+      window.clearTimeout(id)
+    }
+  }, [screen, phase])
+
+  // Leaving the round screen (next, reset, idle) cancels any stream still running.
+  useEffect(() => {
+    if (screen !== 'round') stream.current?.abort()
+  }, [screen])
+
+  useEffect(() => {
+    if (screen !== 'standing') return
+    let current = true
+    getStats().then((s) => {
+      if (current) setStats(s)
+    }, logError)
+    return () => {
+      current = false
+    }
+  }, [screen])
+
+  useEffect(() => {
+    if (overlay !== 'evidence') return
+    let current = true
+    getResearch().then((r) => {
+      if (current) setResearch(r)
+    }, logError)
+    return () => {
+      current = false
+    }
+  }, [overlay])
+
+  async function send(text: string) {
+    if (!round) return
+    dispatch({ type: 'SEND' })
+    const ctrl = new AbortController()
+    stream.current = ctrl
+    const timer = window.setTimeout(() => ctrl.abort(TIMED_OUT), STREAM_TIMEOUT_MS)
+    try {
+      await streamPushback(round.round_id, text, (event) => dispatch(actionFor(event)), ctrl.signal)
+      dispatch({ type: 'DONE' })
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        dispatch({ type: 'BLOCKED' })
+        throw err
+      }
+      const timedOut = ctrl.signal.reason === TIMED_OUT
+      // Aborted because the visitor left the round screen: nothing to report.
+      if (ctrl.signal.aborted && !timedOut) return
+      logError(err)
+      dispatch({ type: 'ERROR', message: timedOut ? copy.round.tooSlow : copy.round.error })
+    } finally {
+      window.clearTimeout(timer)
+    }
+  }
+
+  useKeys({
+    onReset: () => dispatch({ type: 'RESET' }),
+    onToggleMode: () => {
+      if (!health) return
+      setMode(health.mode === 'live' ? 'replay' : 'live').then(refreshHealth, logError)
+    },
+    onToggleOverlay: (which) =>
+      dispatch(overlay === which ? { type: 'CLOSE_OVERLAY' } : { type: 'OPEN_OVERLAY', which }),
+    onClose: () => dispatch({ type: 'CLOSE_OVERLAY' }),
+  })
+
+  useIdle(screen !== 'attract' && overlay === null, () => dispatch({ type: 'IDLE' }))
+
+  const enter = reducedMotion ? ENTER_REDUCED : ENTER
+  const closeOverlay = () => dispatch({ type: 'CLOSE_OVERLAY' })
+  const gate = health?.gate ?? 'pending'
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="relative grid h-dvh min-h-[768px] min-w-[1366px] grid-rows-[1fr_40px] overflow-hidden">
+        <motion.main key={screen} {...enter} className="min-h-0">
+          {screen === 'attract' && <Attract records={records} onStart={() => dispatch({ type: 'START' })} />}
+          {screen === 'consent' && (
+            <Consent onChoose={(c) => dispatch({ type: 'CHOOSE_CONSENT', consent: c })} />
+          )}
+          {screen === 'round' && (
+            <RoundScreen
+              state={state}
+              gate={gate}
+              onSend={send}
+              onNext={() => dispatch({ type: 'NEXT' })}
+              onOpenEvidence={() => dispatch({ type: 'OPEN_OVERLAY', which: 'evidence' })}
+            />
+          )}
+          {screen === 'standing' && (
+            <Standing
+              stats={stats}
+              handle={handle}
+              roundsPlayed={state.roundsPlayed}
+              onTryAgain={() => dispatch({ type: 'TRY_AGAIN' })}
+              onDone={() => dispatch({ type: 'FINISH' })}
+            />
+          )}
+        </motion.main>
+        {overlay && (
+          <motion.div
+            key={overlay}
+            {...enter}
+            role="dialog"
+            aria-modal="true"
+            aria-label={overlay === 'evidence' ? copy.evidence.title : copy.concept.title}
+            tabIndex={-1}
+            ref={focusOnMount}
+            className="absolute inset-x-0 top-0 bottom-10 z-10 bg-bg outline-none"
+          >
+            {overlay === 'evidence' ? (
+              <Evidence research={research} onClose={closeOverlay} />
+            ) : (
+              <Concept onClose={closeOverlay} />
+            )}
+          </motion.div>
+        )}
+        <Rail health={health} round={screen === 'round' || screen === 'standing' ? state.roundsPlayed : null} />
+      </div>
+    </MotionConfig>
+  )
+}

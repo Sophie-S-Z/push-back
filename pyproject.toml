@@ -1,0 +1,42 @@
+[project]
+name = "push-back"
+version = "0.1.0"
+description = "A pushback game and a pre-registered SAE capitulation probe on Gemma 3."
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "numpy",
+    "torch",
+    "transformers",
+    "safetensors",
+    "huggingface-hub",
+]
+
+[dependency-groups]
+research = ["scikit-learn", "scipy", "statsmodels", "datasets"]
+dev = ["pytest", "ruff", "httpx", "jsonschema", "pyyaml"]
+
+[tool.uv]
+default-groups = ["research", "dev"]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["web", "research/*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

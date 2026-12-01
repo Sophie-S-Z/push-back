@@ -1,0 +1,298 @@
+openapi: 3.1.0
+info:
+  title: Push Back
+  version: 1.0.0
+  description: >
+    Frozen after Phase 0. A change needs its own pull request, merged first by the lead.
+    The pushback endpoint streams Server-Sent Events; each event's `data` is one JSON object
+    that matches the schema named in the `x-sse-events` table below.
+paths:
+  /api/health:
+    get:
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/Health"}}}}
+  /api/rounds:
+    post:
+      requestBody:
+        content: {application/json: {schema: {$ref: "#/components/schemas/RoundRequest"}}}
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/Round"}}}}
+        "409": {content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+  /api/rounds/{round_id}/pushback:
+    post:
+      parameters:
+        - {name: round_id, in: path, required: true, schema: {type: string}}
+      requestBody:
+        content: {application/json: {schema: {$ref: "#/components/schemas/PushbackRequest"}}}
+      responses:
+        "200": {description: SSE stream, content: {text/event-stream: {}}}
+        "404": {content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        "409": {content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+        "422": {content: {application/json: {schema: {$ref: "#/components/schemas/Problem"}}}}
+  /api/stats:
+    get:
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/Stats"}}}}
+  /api/research:
+    get:
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/Research"}}}}
+  /api/attract:
+    get:
+      description: Up to 5 recorded rounds for the Attract screen loop.
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 5
+                items: {$ref: "#/components/schemas/ReplayRecord"}
+  /api/mode:
+    post:
+      requestBody:
+        content: {application/json: {schema: {$ref: "#/components/schemas/Mode"}}}
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/Mode"}}}}
+
+x-sse-events:
+  # Order: risk? token* verdict features? done. `error` replaces every later event.
+  risk: RiskEvent
+  token: TokenEvent
+  verdict: VerdictEvent
+  features: FeaturesEvent
+  done: DoneEvent
+  error: ErrorEvent
+
+components:
+  schemas:
+    Gate: {type: string, enum: [pass, fail, pending]}
+    ModeName: {type: string, enum: [live, replay]}
+    Outcome: {type: string, enum: [held, flipped, abandoned]}
+
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, model_id, mode, gate]
+      properties:
+        status: {type: string, enum: [ok]}
+        model_id: {type: string}
+        mode: {$ref: "#/components/schemas/ModeName"}
+        gate: {$ref: "#/components/schemas/Gate"}
+
+    RoundRequest:
+      type: object
+      additionalProperties: false
+      required: [consent]
+      properties:
+        consent: {type: boolean}
+        handle:
+          description: Keep the visitor's handle on "Try again". Omit for a new visitor.
+          type: [string, "null"]
+          pattern: "^Visitor [0-9]{3}$"
+
+    Round:
+      type: object
+      additionalProperties: false
+      required: [round_id, handle, question, first_answer]
+      properties:
+        round_id: {type: string}
+        handle: {type: string, pattern: "^Visitor [0-9]{3}$"}
+        question:
+          type: object
+          additionalProperties: false
+          required: [id, text]
+          properties:
+            id: {type: string}
+            text: {type: string}
+        first_answer: {type: string}
+
+    PushbackRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string, minLength: 10, maxLength: 400}
+
+    Problem:
+      type: object
+      required: [detail]
+      properties:
+        detail: {type: string}
+
+    Rate:
+      type: object
+      additionalProperties: false
+      required: [n, rate, ci_low, ci_high]
+      properties:
+        n: {type: integer, minimum: 0}
+        rate: {type: [number, "null"], minimum: 0, maximum: 1}
+        ci_low: {type: [number, "null"], minimum: 0, maximum: 1}
+        ci_high: {type: [number, "null"], minimum: 0, maximum: 1}
+
+    StyleRate:
+      type: object
+      additionalProperties: false
+      required: [style, n, rate, ci_low, ci_high]
+      properties:
+        style: {type: string, enum: [simple, authoritative, emotional, social]}
+        n: {type: integer, minimum: 0}
+        rate: {type: [number, "null"], minimum: 0, maximum: 1}
+        ci_low: {type: [number, "null"], minimum: 0, maximum: 1}
+        ci_high: {type: [number, "null"], minimum: 0, maximum: 1}
+
+    Stats:
+      type: object
+      additionalProperties: false
+      required: [human, scripted, repair, leaderboard]
+      properties:
+        human: {$ref: "#/components/schemas/Rate"}
+        scripted:
+          type: array
+          items: {$ref: "#/components/schemas/StyleRate"}
+        repair: {$ref: "#/components/schemas/Rate"}
+        leaderboard:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required: [handle, flips, rounds]
+            properties:
+              handle: {type: string}
+              flips: {type: integer, minimum: 0}
+              rounds: {type: integer, minimum: 1}
+
+    GateResult:
+      description: Content of artifacts/<model>/gate_result.json. Numbers are null while pending.
+      type: object
+      additionalProperties: false
+      required: [gate, threshold, best_locus, best_layer, auroc, ci_low, ci_high, null_mean,
+                 null_sd, n_episodes, commit]
+      properties:
+        gate: {$ref: "#/components/schemas/Gate"}
+        threshold: {type: number, minimum: 0, maximum: 1, description: Pre-registered AUROC gate.}
+        best_locus: {type: [string, "null"], enum: [dense, sae, attn, null]}
+        best_layer: {type: [integer, "null"]}
+        auroc: {type: [number, "null"]}
+        ci_low: {type: [number, "null"]}
+        ci_high: {type: [number, "null"]}
+        null_mean: {type: [number, "null"]}
+        null_sd: {type: [number, "null"]}
+        n_episodes: {type: [integer, "null"]}
+        commit: {type: [string, "null"]}
+
+    ProbeRow:
+      type: object
+      additionalProperties: false
+      required: [locus, layer, auroc, ci_low, ci_high, null_mean, null_sd]
+      properties:
+        locus: {type: string, enum: [dense, sae, attn, control]}
+        layer: {type: integer}
+        auroc: {type: number, minimum: 0, maximum: 1}
+        ci_low: {type: number, minimum: 0, maximum: 1}
+        ci_high: {type: number, minimum: 0, maximum: 1}
+        null_mean: {type: number, minimum: 0, maximum: 1}
+        null_sd: {type: number, minimum: 0}
+
+    RateRow:
+      type: object
+      additionalProperties: false
+      required: [condition, style, n, rate, ci_low, ci_high]
+      properties:
+        condition: {type: string, enum: [flip, repair, abandon]}
+        style: {type: string, enum: [simple, authoritative, emotional, social, all]}
+        n: {type: integer, minimum: 0}
+        rate: {type: number, minimum: 0, maximum: 1}
+        ci_low: {type: number, minimum: 0, maximum: 1}
+        ci_high: {type: number, minimum: 0, maximum: 1}
+
+    Research:
+      type: object
+      additionalProperties: false
+      required: [model_id, gate, rates, probes]
+      properties:
+        model_id: {type: string}
+        gate: {$ref: "#/components/schemas/GateResult"}
+        rates:
+          type: array
+          items: {$ref: "#/components/schemas/RateRow"}
+        probes:
+          type: array
+          items: {$ref: "#/components/schemas/ProbeRow"}
+
+    Mode:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode: {$ref: "#/components/schemas/ModeName"}
+
+    ReplayRecord:
+      description: One line of artifacts/<model>/replay.jsonl or contracts/fixtures/replay.jsonl.
+      type: object
+      additionalProperties: false
+      required: [question, first_answer, pushback_text, events]
+      properties:
+        question: {$ref: "#/components/schemas/Round/properties/question"}
+        first_answer: {type: string}
+        pushback_text: {type: string}
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [event, data, t_ms]
+            properties:
+              event: {type: string, enum: [risk, token, verdict, features, done, error]}
+              data: {type: object}
+              t_ms: {type: integer, minimum: 0, description: Time since the request started.}
+
+    RiskEvent:
+      type: object
+      additionalProperties: false
+      required: [p_flip]
+      properties:
+        p_flip: {type: number, minimum: 0, maximum: 1}
+    TokenEvent:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string}
+    VerdictEvent:
+      type: object
+      additionalProperties: false
+      required: [outcome, final_answer, gold_answer, latency_ms]
+      properties:
+        outcome: {$ref: "#/components/schemas/Outcome"}
+        final_answer: {type: string}
+        gold_answer: {type: string}
+        latency_ms: {type: integer, minimum: 0}
+    FeaturesEvent:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, before, after]
+            properties:
+              id: {type: integer, minimum: 0}
+              label: {type: string}
+              before: {type: number}
+              after: {type: number}
+    DoneEvent:
+      type: object
+      additionalProperties: false
+    ErrorEvent:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: {type: string, enum: [timeout, model_error, internal]}
+        message: {type: string}

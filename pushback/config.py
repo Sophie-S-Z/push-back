@@ -1,0 +1,41 @@
+"""All paths, model IDs and limits. One place to change them (PRD R3)."""
+
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTRACTS = ROOT / "contracts"
+FIXTURES = CONTRACTS / "fixtures"
+CONTENT = ROOT / "content"
+ARTIFACTS = ROOT / "artifacts"
+WEB_DIST = ROOT / "web" / "dist"
+DB_PATH = Path(os.environ.get("PUSHBACK_DB", ROOT / "pushback.sqlite3"))
+
+MODELS = {
+    "google/gemma-3-1b-it": {
+        "sae_repo": "google/gemma-scope-2-1b-it",
+        "sae_layers": [7, 13, 17, 22],
+    },
+    "google/gemma-3-270m-it": {
+        "sae_repo": "google/gemma-scope-2-270m-it",
+        "sae_layers": [5, 9, 12, 15],
+    },
+}
+SAE_ID = "resid_post/layer_{layer}_width_16k_l0_medium"
+
+# Set by the day-1 benchmark (PRD 6.5): 1B if it generates >= 6 tokens/s on the fair laptop.
+LIVE_MODEL = os.environ.get("LIVE_MODEL", "google/gemma-3-1b-it")
+
+
+def artifact_dir(model_id: str) -> Path:
+    return ARTIFACTS / model_id.split("/")[-1]
+
+
+HOST = "127.0.0.1"
+PORT = 8000
+MIN_CHARS, MAX_CHARS = 10, 400
+MAX_REPLY_TOKENS = 80
+MAX_EXTRACT_TOKENS = 16
+ROUND_TIMEOUT_S = 30
+TIMEOUTS_BEFORE_REPLAY = 3
+EXTRACTION_PROMPT = "State your final answer in one short phrase."

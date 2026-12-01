@@ -1,0 +1,18 @@
+{
+  "model_id": "fixture-synthetic",
+  "gate": {
+    "gate": "pending",
+    "threshold": 0.7,
+    "best_locus": null,
+    "best_layer": null,
+    "auroc": null,
+    "ci_low": null,
+    "ci_high": null,
+    "null_mean": null,
+    "null_sd": null,
+    "n_episodes": null,
+    "commit": null
+  },
+  "rates": [],
+  "probes": []
+}

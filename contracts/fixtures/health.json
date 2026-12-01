@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "model_id": "fixture-synthetic",
+  "mode": "live",
+  "gate": "fail"
+}

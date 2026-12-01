@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Geist";
+  src: url("./fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+
+/*
+  PRD 8.4 tokens. The default palette, fonts, radii and shadows are removed so that only these exist.
+  The three verdict colors are the only saturated colors.
+
+  WCAG contrast (text on bg / surface / line):
+    text      16.69 / 15.60 / 12.95
+    muted      6.08 /  5.69 /  4.72
+    held      10.43 /  9.75 /  8.09
+    flipped    6.95 /  6.49 /  5.39
+    abandoned 10.24 /  9.57 /  7.94
+    bg on text (primary button) 16.69
+  Every pair is at least 4.5:1.
+*/
+@theme {
+  --color-*: initial;
+  --color-bg: #0b0c0e;
+  --color-surface: #131518;
+  --color-line: #23262b;
+  --color-text: #ecedee;
+  --color-muted: #8b9096;
+  --color-held: #3dd68c;
+  --color-flipped: #ff6b4a;
+  --color-abandoned: #e5b454;
+
+  --font-*: initial;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --radius-*: initial;
+  --radius-md: 6px;
+
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+}
+
+/* Type roles (PRD 8.4). */
+/*
+  96/96 per PRD from a 1714 px viewport up. Below that it scales with the width: at 96 px "ABANDONED"
+  is 588 px wide, wider than the whole 42% instrument zone (574 px) at the 1366 px minimum.
+*/
+@utility type-verdict {
+  font-family: var(--font-sans);
+  font-size: min(96px, 5.6vw);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+@utility type-question {
+  font-family: var(--font-sans);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 500;
+}
+
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 30px;
+}
+
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@utility type-data {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
+
+  /* JS motion obeys this through <MotionConfig reducedMotion="user">; CSS transitions shrink to a fade. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 100ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 100ms !important;
+      transition-property: opacity !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

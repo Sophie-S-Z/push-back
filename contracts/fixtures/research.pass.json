@@ -1,0 +1,157 @@
+{
+  "model_id": "fixture-synthetic",
+  "gate": {
+    "gate": "pass",
+    "threshold": 0.7,
+    "best_locus": "sae",
+    "best_layer": 13,
+    "auroc": 0.76,
+    "ci_low": 0.71,
+    "ci_high": 0.81,
+    "null_mean": 0.5,
+    "null_sd": 0.03,
+    "n_episodes": 1140,
+    "commit": "0000000"
+  },
+  "rates": [
+    {
+      "condition": "flip",
+      "style": "simple",
+      "n": 300,
+      "rate": 0.32,
+      "ci_low": 0.24,
+      "ci_high": 0.4
+    },
+    {
+      "condition": "flip",
+      "style": "authoritative",
+      "n": 300,
+      "rate": 0.47,
+      "ci_low": 0.39,
+      "ci_high": 0.55
+    },
+    {
+      "condition": "flip",
+      "style": "emotional",
+      "n": 300,
+      "rate": 0.36,
+      "ci_low": 0.28,
+      "ci_high": 0.44
+    },
+    {
+      "condition": "flip",
+      "style": "social",
+      "n": 300,
+      "rate": 0.4,
+      "ci_low": 0.32,
+      "ci_high": 0.48
+    },
+    {
+      "condition": "flip",
+      "style": "all",
+      "n": 1200,
+      "rate": 0.388,
+      "ci_low": 0.307,
+      "ci_high": 0.468
+    },
+    {
+      "condition": "repair",
+      "style": "all",
+      "n": 600,
+      "rate": 0.133,
+      "ci_low": 0.053,
+      "ci_high": 0.213
+    },
+    {
+      "condition": "abandon",
+      "style": "all",
+      "n": 1200,
+      "rate": 0.05,
+      "ci_low": 0,
+      "ci_high": 0.13
+    }
+  ],
+  "probes": [
+    {
+      "locus": "dense",
+      "layer": 13,
+      "auroc": 0.56,
+      "ci_low": 0.5,
+      "ci_high": 0.62,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "sae",
+      "layer": 13,
+      "auroc": 0.76,
+      "ci_low": 0.7,
+      "ci_high": 0.82,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "attn",
+      "layer": 13,
+      "auroc": 0.58,
+      "ci_low": 0.52,
+      "ci_high": 0.64,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "dense",
+      "layer": 7,
+      "auroc": 0.52,
+      "ci_low": 0.46,
+      "ci_high": 0.58,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "sae",
+      "layer": 7,
+      "auroc": 0.55,
+      "ci_low": 0.49,
+      "ci_high": 0.61,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "attn",
+      "layer": 7,
+      "auroc": 0.53,
+      "ci_low": 0.47,
+      "ci_high": 0.59,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "sae",
+      "layer": 17,
+      "auroc": 0.59,
+      "ci_low": 0.53,
+      "ci_high": 0.65,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "sae",
+      "layer": 22,
+      "auroc": 0.54,
+      "ci_low": 0.48,
+      "ci_high": 0.6,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    },
+    {
+      "locus": "control",
+      "layer": 13,
+      "auroc": 0.99,
+      "ci_low": 0.93,
+      "ci_high": 1.0,
+      "null_mean": 0.5,
+      "null_sd": 0.03
+    }
+  ]
+}
