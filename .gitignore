@@ -22,3 +22,5 @@ artifacts/**
 !artifacts/*/feature_labels.json
 !artifacts/*/probe.json
 !artifacts/*/turn1.json
+!artifacts/*/style_tests.json
+!artifacts/*/hand_labels.jsonl

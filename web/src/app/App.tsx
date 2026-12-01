@@ -85,8 +85,10 @@ export function App() {
   }, [screen, phase, consent, handle])
 
   // After an error, show the message briefly, then start a new round (NFR-07).
+  // The server may have just switched to replay, so re-read the mode at once.
   useEffect(() => {
     if (screen !== 'round' || phase !== 'error') return
+    getHealth().then(setHealth, logError)
     const id = window.setTimeout(() => dispatch({ type: 'RETRY' }), ERROR_RETRY_MS)
     return () => {
       window.clearTimeout(id)

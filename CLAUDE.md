@@ -17,6 +17,7 @@
 |---|---|
 | Install | `make setup` |
 | All checks | `make check` |
+| End-to-end test (replay mode, network blocked) | `make e2e` |
 | Fixture server (port 8000) | `make fixtures` |
 | Frontend dev server | `npm --prefix web run dev` |
 | Live server | `make serve` |

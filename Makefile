@@ -1,5 +1,5 @@
 # Recipes avoid `cd` and shell-specific syntax so they run under cmd.exe and sh alike.
-.PHONY: setup check test build serve fixtures bench
+.PHONY: setup check test build serve fixtures bench e2e
 
 setup:
 	uv sync
@@ -28,3 +28,6 @@ fixtures:
 
 bench:
 	uv run python -m pushback bench
+
+e2e:
+	npm --prefix web run e2e
