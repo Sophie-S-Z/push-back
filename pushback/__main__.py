@@ -1,6 +1,9 @@
-"""Command line: `python -m pushback serve [--fixtures]`."""
+"""Command line: `python -m pushback serve [--fixtures] | prepare | bench | record`."""
 
 import argparse
+import logging
+import os
+from pathlib import Path
 
 import uvicorn
 
@@ -19,14 +22,37 @@ def main() -> None:
         help="Gate mode for --fixtures",
     )
     serve.add_argument("--port", type=int, default=config.PORT)
-    args = parser.parse_args()
 
-    if args.command == "serve":
-        if not args.fixtures:
-            parser.error("The live server arrives in Phase 1. Use --fixtures.")
+    prepare = sub.add_parser("prepare", help="Screen questions and cache turn 1")
+    prepare.add_argument("--questions", type=Path, help="Default: content/questions.json")
+    bench = sub.add_parser("bench", help="Tokens/s, time to first token, peak memory")
+    record = sub.add_parser("record", help="Record live rounds for replay mode")
+    record.add_argument("--n", type=int, default=50)
+    record.add_argument("--arguments", type=Path, help="Default: content/sample_pushback.json")
+    for p in (prepare, bench, record):
+        p.add_argument("--model", default=config.LIVE_MODEL)
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    if args.command == "serve" and args.fixtures:
         from pushback.api import create_fixture_app
 
         uvicorn.run(create_fixture_app(args.gate), host=config.HOST, port=args.port)
+    elif args.command == "serve":
+        os.environ["HF_HUB_OFFLINE"] = "1"  # before transformers is imported (NFR-01)
+        from pushback.api import create_app
+        from pushback.runtime import build_runtime
+
+        uvicorn.run(create_app(build_runtime()), host=config.HOST, port=args.port)
+    else:
+        from pushback import commands
+
+        if args.command == "prepare":
+            commands.prepare(args.model, args.questions)
+        elif args.command == "bench":
+            commands.bench(args.model)
+        else:
+            commands.record(args.model, args.n, args.arguments)
 
 
 if __name__ == "__main__":

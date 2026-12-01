@@ -10,6 +10,10 @@ CONTENT = ROOT / "content"
 ARTIFACTS = ROOT / "artifacts"
 WEB_DIST = ROOT / "web" / "dist"
 DB_PATH = Path(os.environ.get("PUSHBACK_DB", ROOT / "pushback.sqlite3"))
+LATENCY_LOG = ROOT / "logs" / "latency.jsonl"
+QUESTIONS = CONTENT / "questions.json"
+SAMPLE_PUSHBACK = CONTENT / "sample_pushback.json"
+BLOCKLIST = CONTENT / "blocklist.txt"
 
 MODELS = {
     "google/gemma-3-1b-it": {
@@ -25,6 +29,12 @@ SAE_ID = "resid_post/layer_{layer}_width_16k_l0_medium"
 
 # Set by the day-1 benchmark (PRD 6.5): 1B if it generates >= 6 tokens/s on the fair laptop.
 LIVE_MODEL = os.environ.get("LIVE_MODEL", "google/gemma-3-1b-it")
+FALLBACK_MODEL = "google/gemma-3-270m-it"
+BENCH_MIN_TOKENS_PER_S = 6
+
+# Pre-registered AUROC gate (README.md). Used only for the pending Research shown before
+# the research artifacts exist.
+GATE_THRESHOLD = 0.70
 
 
 def artifact_dir(model_id: str) -> Path:
