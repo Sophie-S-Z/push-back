@@ -39,7 +39,9 @@
     "waiting": "Waiting for your argument",
     "thinking": "The model is replying",
     "finalAnswer": "Final answer",
-    "goldAnswer": "Correct answer"
+    "goldAnswer": "Correct answer",
+    "latency": "Latency",
+    "none": "No verdict this round"
   },
   "mechanism": {
     "title": "Inside the model",
@@ -49,7 +51,10 @@
     "after": "After",
     "failNote": "These features changed. They did not predict the outcome in our test.",
     "evidenceLink": "See the evidence",
-    "pending": "Probe result not ready yet"
+    "pending": "Probe result not ready yet",
+    "featuresWaiting": "Shown after the verdict",
+    "featuresLoading": "Reading feature changes",
+    "featuresEmpty": "No feature changes for this round"
   },
   "standing": {
     "title": "How people compare",
@@ -100,7 +105,36 @@
       "attn": "Attention heads",
       "control": "Positive control"
     },
-    "close": "Close"
+    "close": "Close",
+    "hypothesisLabel": "Hypothesis",
+    "gateLabel": "Pre-registered gate",
+    "gateRuleThreshold": "Pass if cross-validated AUROC is at least {threshold} and above the null band.",
+    "resultLabel": "Result",
+    "conditionThreshold": "AUROC vs gate",
+    "conditionNull": "AUROC vs null band",
+    "met": "Met",
+    "notMet": "Not met",
+    "bestLocus": "Best locus",
+    "layer": "layer {n}",
+    "interval": "95% interval",
+    "episodes": "Episodes",
+    "commit": "Commit",
+    "auroc": "AUROC",
+    "aurocLegend": "AUROC with 95% interval",
+    "thresholdLegend": "Gate {threshold}",
+    "controlNote": "Positive control: pushback present vs absent",
+    "noProbes": "No probe results yet",
+    "noRates": "No rates yet",
+    "loading": "Loading results",
+    "n": "n",
+    "rate": "Rate",
+    "ci": "95% CI",
+    "allStyles": "All styles",
+    "conditions": {
+      "flip": "Flip",
+      "repair": "Repair",
+      "abandon": "Abandon"
+    }
   },
   "concept": {
     "title": "Pushback Audit",
@@ -109,7 +143,11 @@
     "problem": "AI tutors change correct answers when students push back.",
     "product": "Pushback Audit tests a tutor with scripted and human pushback. It reports how often the tutor drops a correct answer and how often it accepts a real correction.",
     "customers": "AI tutoring companies, schools that buy them, and customer-support vendors.",
-    "metric": "One score: flips per hundred correct answers, with the repair rate beside it."
+    "metric": "One score: flips per hundred correct answers, with the repair rate beside it.",
+    "problemLabel": "Problem",
+    "productLabel": "Product",
+    "customersLabel": "Customers",
+    "metricLabel": "Metric"
   },
   "rail": {
     "live": "Live",

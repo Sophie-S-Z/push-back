@@ -1,8 +1,9 @@
-// Stub from Phase 0. Owned by WS-D.
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
+import { useEffect } from 'react'
 import { copy } from '../app/copy'
 import type { FeatureItem, Gate, Phase } from '../app/types'
-import { Button } from '../ui/Button'
-import { Label } from '../ui/Label'
+import { NONE, num, percent, scale } from './format'
+import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, REDUCED, RISK_COUNT_S } from './motion'
 
 export interface MechanismPanelProps {
   gate: Gate
@@ -12,38 +13,184 @@ export interface MechanismPanelProps {
   onOpenEvidence: () => void
 }
 
-export function MechanismPanel({ gate, phase, risk, features, onOpenEvidence }: MechanismPanelProps) {
+/** id · label · before · after · change, shared by the header and every row. */
+const COLUMNS = 'grid grid-cols-[40px_minmax(0,1fr)_40px_40px_minmax(128px,0.7fr)] gap-x-4'
+const ROW_SLOTS = 'min-h-[192px]' // 8 rows of 24 px, reserved so nothing shifts when features land
+
+/** PRD 8.5: counts from 0 to the value in 400 ms. */
+function RiskReading({ risk }: { risk: number | null }) {
+  const reduced = useReducedMotion() ?? false
+  const value = useMotionValue(0)
+  const shown = useTransform(value, percent)
+
+  useEffect(() => {
+    if (risk === null || reduced) {
+      value.jump(risk ?? 0)
+      return
+    }
+    value.jump(0)
+    const run = animate(value, risk, { duration: RISK_COUNT_S, ease: EASE_OUT })
+    return () => {
+      run.stop()
+    }
+  }, [risk, reduced, value])
+
   return (
-    <div className="flex flex-col gap-6">
-      <Label>{copy.mechanism.title}</Label>
-      {gate === 'pass' && risk !== null && (
-        <div className="flex items-baseline justify-between">
-          <span className="type-body">{copy.mechanism.risk}</span>
-          <span className="type-data">{Math.round(risk * 100)}%</span>
-        </div>
+    <div className="flex items-baseline justify-between gap-6 border-b border-line pb-4">
+      <span className="type-body">{copy.mechanism.risk}</span>
+      {risk === null ? (
+        <span className="font-mono text-[32px] leading-10 text-muted">{NONE}</span>
+      ) : (
+        <motion.span
+          initial={reduced ? { opacity: 0 } : false}
+          animate={{ opacity: 1 }}
+          transition={REDUCED}
+          className="font-mono text-[32px] leading-10 tabular-nums"
+        >
+          <span className="sr-only">{percent(risk)}</span>
+          <motion.span aria-hidden="true">{shown}</motion.span>
+        </motion.span>
       )}
-      {gate === 'pending' && <p className="type-data text-muted">{copy.mechanism.pending}</p>}
-      {phase === 'verdict' && features && (
-        <section className="flex flex-col gap-2">
-          <Label>{copy.mechanism.featuresTitle}</Label>
-          {features.map((f) => (
-            <div key={f.id} className="type-data grid grid-cols-[64px_1fr_56px_56px] gap-4">
-              <span className="text-muted">{f.id}</span>
-              <span className="truncate">{f.label}</span>
-              <span className="text-right">{f.before.toFixed(1)}</span>
-              <span className="text-right">{f.after.toFixed(1)}</span>
-            </div>
-          ))}
-        </section>
+    </div>
+  )
+}
+
+/** Arrow from the before value to the after value; the arrowhead carries the direction. */
+function ChangeBar({ item, x, index }: { item: FeatureItem; x: (v: number) => number; index: number }) {
+  const reduced = useReducedMotion() ?? false
+  const { before, after } = item
+  const up = after > before
+  const from = x(before)
+  const width = `max(${Math.abs(x(after) - from)}%, 6px)`
+  // Grows away from the before value: left to right when it rose, right to left when it fell.
+  const hidden = up ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)'
+  const anchor = up ? { left: `${from}%`, width } : { right: `${100 - from}%`, width }
+
+  return (
+    <span aria-hidden="true" className="relative block h-6">
+      <span className="absolute inset-y-0 w-px bg-muted/40" style={{ left: `${x(0)}%` }} />
+      <span className="absolute top-1.5 h-3 w-px bg-muted" style={{ left: `${from}%` }} />
+      {after !== before && (
+        <motion.span
+          className="absolute top-2 h-2"
+          style={anchor}
+          initial={reduced ? { opacity: 0 } : { clipPath: hidden }}
+          animate={reduced ? { opacity: 1 } : { clipPath: 'inset(0% 0% 0% 0%)' }}
+          transition={
+            reduced ? REDUCED : { duration: BAR_GROW_S, delay: index * BAR_STAGGER_S, ease: EASE_OUT }
+          }
+        >
+          <span className={`absolute top-[3px] h-0.5 bg-text ${up ? 'right-1.5 left-0' : 'right-0 left-1.5'}`} />
+          <svg
+            viewBox="0 0 6 8"
+            className={`absolute top-0 h-2 w-1.5 fill-text ${up ? 'right-0' : 'left-0 rotate-180'}`}
+          >
+            <polygon points="0,0 6,4 0,8" />
+          </svg>
+        </motion.span>
       )}
-      {gate === 'fail' && (
-        <div className="flex flex-col items-start gap-4">
-          <p className="type-body text-muted">{copy.mechanism.failNote}</p>
-          <Button variant="quiet" onClick={onOpenEvidence}>
+    </span>
+  )
+}
+
+function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => number; index: number }) {
+  const reduced = useReducedMotion() ?? false
+  const { id, label, before, after } = item
+  return (
+    <motion.li
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={reduced ? REDUCED : { duration: 0.2, delay: index * BAR_STAGGER_S }}
+      aria-label={`${label}, ${copy.mechanism.before} ${num(before, 1)}, ${copy.mechanism.after} ${num(after, 1)}`}
+      className={`${COLUMNS} h-6 items-center`}
+    >
+      <span className="type-data text-muted">{id}</span>
+      <span className="type-data truncate font-sans" title={label}>
+        {label}
+      </span>
+      <span className="type-data text-right text-muted">{num(before, 1)}</span>
+      <span className="type-data text-right">{num(after, 1)}</span>
+      <ChangeBar item={item} x={x} index={index} />
+    </motion.li>
+  )
+}
+
+/** One scale for all rows, always including zero, so bar lengths compare across features. */
+function sharedScale(items: FeatureItem[]) {
+  const values = items.flatMap((f) => [f.before, f.after])
+  return scale(Math.min(0, ...values), Math.max(0, ...values))
+}
+
+function ZeroTick({ at }: { at: number }) {
+  const align = at < 8 ? 'translate-x-0' : at > 92 ? '-translate-x-full' : '-translate-x-1/2'
+  return (
+    <span className="relative block h-4">
+      <span className={`absolute ${align}`} style={{ left: `${at}%` }}>
+        0
+      </span>
+    </span>
+  )
+}
+
+function emptyText(phase: Phase, features: FeatureItem[] | null): string | null {
+  if (features) return features.length === 0 ? copy.mechanism.featuresEmpty : null
+  if (phase === 'verdict') return copy.mechanism.featuresLoading
+  return copy.mechanism.featuresWaiting
+}
+
+function Features({ phase, features }: { phase: Phase; features: FeatureItem[] | null }) {
+  const items = phase === 'verdict' ? features : null
+  const x = items && items.length > 0 ? sharedScale(items) : null
+  const empty = emptyText(phase, items)
+  return (
+    <section aria-labelledby="features-title" className="flex flex-col gap-2">
+      <div className={`${COLUMNS} type-label text-muted`}>
+        <h3 id="features-title" className="col-span-2 whitespace-nowrap">
+          {copy.mechanism.featuresTitle}
+        </h3>
+        <span className="text-right">{copy.mechanism.before}</span>
+        <span className="text-right">{copy.mechanism.after}</span>
+        {x ? <ZeroTick at={x(0)} /> : <span />}
+      </div>
+      <div className={ROW_SLOTS}>
+        {items && x && (
+          <ol key={items.map((f) => f.id).join()}>
+            {items.map((f, i) => (
+              <FeatureRow key={f.id} item={f} x={x} index={i} />
+            ))}
+          </ol>
+        )}
+        {empty && <p className="type-data border-t border-line pt-3 text-muted">{empty}</p>}
+      </div>
+    </section>
+  )
+}
+
+/** PRD 7.3: the gate alone picks the mode (FR-14). */
+export function MechanismPanel({ gate, phase, risk, features, onOpenEvidence }: MechanismPanelProps) {
+  // The note qualifies the rows, so it arrives with them. It sits in the slot the risk reading
+  // uses when the gate passes, which keeps the rows in view at 1366 × 768.
+  const showNote = gate === 'fail' && phase === 'verdict' && features !== null && features.length > 0
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="type-label -mb-2 text-muted">{copy.mechanism.title}</h2>
+      {gate === 'pass' && <RiskReading risk={risk} />}
+      {gate === 'pending' && (
+        <p className="type-data border-b border-line pb-4 text-muted">{copy.mechanism.pending}</p>
+      )}
+      {showNote && (
+        <p className="type-body text-muted">
+          {copy.mechanism.failNote}{' '}
+          <button
+            type="button"
+            onClick={onOpenEvidence}
+            className="rounded-md text-text underline decoration-muted underline-offset-4 transition-colors duration-150 hover:decoration-text"
+          >
             {copy.mechanism.evidenceLink}
-          </Button>
-        </div>
+          </button>
+        </p>
       )}
+      <Features phase={phase} features={features} />
     </div>
   )
 }
