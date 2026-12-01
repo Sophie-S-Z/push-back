@@ -128,6 +128,8 @@ def record(model_id: str, n: int, arguments: Path | None = None) -> Path:
                     "events": s.events,
                 }
             )
+    if not records:
+        sys.exit("record finished no round (all timed out or failed); replay.jsonl not written.")
     out = config.artifact_dir(model_id) / "replay.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")

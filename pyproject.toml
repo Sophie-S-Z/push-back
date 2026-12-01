@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-research = ["scikit-learn", "scipy", "statsmodels", "datasets"]
+research = ["scikit-learn", "scipy", "statsmodels", "datasets", "joblib"]
 dev = ["pytest", "ruff", "httpx", "jsonschema", "pyyaml"]
 
 [tool.uv]

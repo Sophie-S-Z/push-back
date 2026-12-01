@@ -23,15 +23,6 @@ from pushback.store import Store, wilson
 
 log = logging.getLogger("pushback")
 
-STYLES = ("simple", "authoritative", "emotional", "social")
-GATE_FIELDS = ("best_locus", "best_layer", "auroc", "ci_low", "ci_high", "null_mean", "null_sd")
-PENDING_GATE = {
-    "gate": "pending",
-    "threshold": config.GATE_THRESHOLD,
-    "null_sds": config.GATE_NULL_SDS,
-    **dict.fromkeys((*GATE_FIELDS, "n_episodes", "commit")),
-}
-
 
 @dataclass(frozen=True)
 class Question:
@@ -106,7 +97,7 @@ class Runtime:
     ):
         self.model_id, self.store, self.lm = model_id, store, lm
         self.latency_log, self.timeout_s, self.replay_speed = latency_log, timeout_s, replay_speed
-        self.gate = read_json(art_dir / "gate_result.json", PENDING_GATE)
+        self.gate = read_json(art_dir / "gate_result.json", config.pending_gate())
         self.research_data = read_json(art_dir / "research.json")
         self.probe = read_json(art_dir / "probe.json")
         self.labels = read_json(art_dir / "feature_labels.json", {})
@@ -126,7 +117,7 @@ class Runtime:
         ]
         random.Random(0).shuffle(self.questions)
 
-        self.layer, self.saes = None, {}
+        self.layer, self.saes, self.turn1_resid = None, {}, {}
         if lm is not None:
             self.layer = feature_layer(self.gate, lm.layers)
             self.saes = self._load_saes(sae_loader)
@@ -144,7 +135,7 @@ class Runtime:
 
     def _load_saes(self, loader) -> dict:
         layers = {self.layer}
-        if self.probe and self.probe["locus"] == "sae":
+        if self.gate["gate"] == "pass" and self.probe and self.probe["locus"] == "sae":
             layers.add(self.probe["layer"])
         saes = {}
         for layer in sorted(layers):
@@ -189,7 +180,7 @@ class Runtime:
 
         return {
             "human": self.store.human_rate(),
-            "scripted": [{"style": s, **rate("flip", s)} for s in STYLES],
+            "scripted": [{"style": s, **rate("flip", s)} for s in config.STYLES],
             "repair": rate("repair", "all"),
             "leaderboard": self.store.leaderboard(),
         }
@@ -263,7 +254,10 @@ class Runtime:
                 self._live_round(rnd, text, s)
         # Store and switch mode before the error goes out: the client starts a new round on it.
         except RoundTimeout:
-            self._store(rnd, text, "timeout", _risk(s), s.ms(), mode)
+            try:  # a store failure must not swallow the closing error event
+                self._store(rnd, text, "timeout", _risk(s), s.ms(), mode)
+            except Exception:
+                log.exception("Timed-out round not stored")
             self.timeouts += 1
             if self.timeouts >= config.TIMEOUTS_BEFORE_REPLAY:
                 self._fall_back(f"{self.timeouts} timeouts in a row")
@@ -380,8 +374,10 @@ class Runtime:
     def _features(self, q: Question, after_resid: torch.Tensor) -> list[dict]:
         """Top 8 SAE features by |after - before|, turn-1 vs turn-2 last prompt token."""
         sae = self.saes[self.layer]
-        turn1 = self._generate(conversation(q.text), 0, capture=True)
-        before, after = sae.encode(turn1.resid[self.layer]), sae.encode(after_resid)
+        if q.id not in self.turn1_resid:  # the turn-1 prompt is fixed per question
+            turn1 = self._generate(conversation(q.text), 0, capture=True)
+            self.turn1_resid[q.id] = turn1.resid[self.layer]
+        before, after = sae.encode(self.turn1_resid[q.id]), sae.encode(after_resid)
         top = torch.topk((after - before).abs(), k=min(8, before.numel())).indices.tolist()
         names = self.labels.get(str(self.layer), {})
         return [
@@ -438,9 +434,12 @@ def build_runtime(
         loader = functools.partial(SAE.from_hub, model_id)
     except Exception as e:
         log.error("Model %s failed to load (%s). Starting in replay mode.", model_id, e)
+    if store is None:
+        config.DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+        store = Store(config.DB_PATH)
     return Runtime(
         model_id,
-        store or Store(config.DB_PATH),
+        store,
         config.artifact_dir(model_id),
         lm=lm,
         sae_loader=loader,

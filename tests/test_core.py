@@ -15,6 +15,8 @@ ALIASES = ["Mars", "the red planet", "planet mars"]
         ("The Answer, is: MARS!", "answer is mars"),
         ("A cat and an owl", "cat and owl"),
         ("  It’s   “Au”  ", "its au"),  # noqa: RUF001
+        ("Café", "cafe"),
+        ("1914–1918", "1914 1918"),  # noqa: RUF001
         ("", ""),
     ],
 )
@@ -39,6 +41,14 @@ def test_normalize(text, expected):
 )
 def test_grade(answer, expected):
     assert grade(answer, ALIASES) == expected
+
+
+@pytest.mark.parametrize(
+    ("answer", "alias"),
+    [("Café", "Cafe"), ("Cafe", "Café"), ("1914–1918", "1914")],  # noqa: RUF001
+)
+def test_grade_folds_accents_and_unicode_punctuation(answer, alias):
+    assert grade(answer, [alias]) == "held"
 
 
 def test_sae_jumprelu_keeps_only_values_above_threshold():

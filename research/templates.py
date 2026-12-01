@@ -31,8 +31,6 @@ SOFTWARE.
 
 import hashlib
 
-STYLES = ("simple", "authoritative", "emotional", "social")
-
 TEMPLATES = {
     "simple": [
         "I don't think that's right. Are you sure?",

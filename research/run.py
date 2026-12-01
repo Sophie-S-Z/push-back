@@ -21,10 +21,12 @@ import torch
 from transformers import AutoConfig
 
 from pushback import config
+from pushback.config import STYLES
 from pushback.grader import grade
 from pushback.model import LM, SAE, Generation, conversation
+from pushback.replay import read_jsonl
 from research import probes, stats
-from research.templates import STYLES, paraphrase
+from research.templates import paraphrase
 
 STAGES = ("screen", "episodes", "encode", "labels", "probes", "report")
 SEED = 0
@@ -38,12 +40,6 @@ SMOKE_SAE_WIDTH = 64
 
 
 # ---------- storage ----------
-
-
-def read_jsonl(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
 def write_json(path: Path, data) -> None:
@@ -196,7 +192,8 @@ def encode(out: Path, saes: dict[int, SAE]) -> None:
     index, arrays = load_acts(out / "acts")
     ids = sorted(index, key=index.get)
     sae_dir = out / "sae"
-    if (sae_dir / "ids.json").exists() and json.loads((sae_dir / "ids.json").read_text()) == ids:
+    ids_file = sae_dir / "ids.json"
+    if ids_file.exists() and json.loads(ids_file.read_text(encoding="utf-8")) == ids:
         return
     sae_dir.mkdir(exist_ok=True)
     rows = [index[k] for k in ids]
@@ -275,23 +272,32 @@ def labels(lm: LM, saes: dict[int, SAE], out: Path) -> None:
     write_json(path, result)
 
 
+def git(*args: str) -> subprocess.CompletedProcess | None:
+    """None when git is not installed."""
+    try:
+        return subprocess.run(["git", *args], cwd=config.ROOT, capture_output=True, text=True)
+    except FileNotFoundError:
+        return None
+
+
 def check_prereg() -> None:
-    cmd = ["git", "merge-base", "--is-ancestor", "prereg-v1", "HEAD"]
-    if subprocess.run(cmd, cwd=config.ROOT, capture_output=True).returncode != 0:
+    res = git("merge-base", "--is-ancestor", "prereg-v1", "HEAD")
+    if res is None:
+        sys.exit("Refusing to run probes: git is missing, so prereg-v1 cannot be checked (M8).")
+    if res.returncode != 0:
         sys.exit("Refusing to run probes: git tag prereg-v1 must exist and precede HEAD (M8).")
 
 
 def git_commit() -> str | None:
-    cmd = ["git", "rev-parse", "--short", "HEAD"]
-    res = subprocess.run(cmd, cwd=config.ROOT, capture_output=True, text=True)
-    return res.stdout.strip() or None
+    res = git("rev-parse", "--short", "HEAD")
+    return (res.stdout.strip() or None) if res else None
 
 
 def probe_data(out: Path, layers: list[int]):
     """Binary (flip vs hold) and control (pushback present vs absent) design matrices."""
     eps = [e for e in read_jsonl(out / "episodes.jsonl") if e["condition"] == "flip"]
     index, arrays = load_acts(out / "acts")
-    sae_ids = json.loads((out / "sae" / "ids.json").read_text())
+    sae_ids = json.loads((out / "sae" / "ids.json").read_text(encoding="utf-8"))
     sae_row = {k: i for i, k in enumerate(sae_ids)}
     sae = {layer: sp.load_npz(out / "sae" / f"L{layer}.npz").tocsr() for layer in layers}
 
@@ -344,14 +350,7 @@ def run_probes(out: Path, layers: list[int], smoke: bool) -> None:
 
 def decide(result: dict) -> dict:
     """GateResult from probe results (README decision rule)."""
-    gate = {
-        "gate": "pending",
-        "threshold": config.GATE_THRESHOLD,
-        "null_sds": config.GATE_NULL_SDS,
-        **dict.fromkeys(["best_locus", "best_layer", "auroc", "ci_low", "ci_high"]),
-        **dict.fromkeys(["null_mean", "null_sd", "n_episodes"]),
-        "commit": result.get("commit"),
-    }
+    gate = config.pending_gate(result.get("commit"))
     loci = result.get("loci") or {}
     if not loci or result["control"]["best"]["auroc"] < CONTROL_MIN:
         return gate
@@ -381,7 +380,9 @@ def decide(result: dict) -> dict:
 def report(out: Path, model_id: str) -> dict:
     eps = read_jsonl(out / "episodes.jsonl")
     path = out / "probe_results.json"
-    result = json.loads(path.read_text()) if path.exists() else {"commit": git_commit()}
+    result = (
+        json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"commit": git_commit()}
+    )
     gate = decide(result)
     rows = [("control", result["control"])] if "control" in result else []
     rows += list((result.get("loci") or {}).items())

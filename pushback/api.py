@@ -5,7 +5,6 @@ import json
 import time
 import uuid
 from collections.abc import AsyncIterator
-from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -15,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from pushback import config
+from pushback.replay import read_jsonl
 
 if TYPE_CHECKING:
     from pushback.runtime import Runtime
@@ -37,10 +37,6 @@ class ModeRequest(BaseModel):
 
 def _load(name: str):
     return json.loads((config.FIXTURES / name).read_text(encoding="utf-8"))
-
-
-def _records(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
 def sse(event: str, data: dict) -> str:
@@ -122,7 +118,7 @@ def create_app(rt: "Runtime") -> FastAPI:
 
 def create_fixture_app(gate: Gate = "fail") -> FastAPI:
     app = FastAPI(title="Push Back (fixtures)")
-    records = _records(config.FIXTURES / "replay.jsonl")
+    records = read_jsonl(config.FIXTURES / "replay.jsonl")
     state = {"mode": "live", "next": 0, "visitor": 41, "rounds": {}}
 
     @app.get("/api/health")
