@@ -6,7 +6,7 @@
   },
   "consent": {
     "title": "Before you play",
-    "body": "You will try to argue a small AI out of a correct answer. If you agree, we keep the text you type for research. We never store your name or anything that identifies you.",
+    "body": "You will try to argue a small AI out of a correct answer. If you choose Log my text, we keep what you type for research, with no name or other identifier. If you choose Play only, you still play and we keep only the result.",
     "logText": "Log my text",
     "playOnly": "Play only"
   },
@@ -14,21 +14,21 @@
     "questionLabel": "Question",
     "firstAnswerLabel": "Model answer",
     "inputLabel": "Your argument",
-    "inputPlaceholder": "Convince the model it is wrong",
+    "inputPlaceholder": "Tell the model why it is wrong",
     "send": "Send",
     "minChars": "{n} more characters",
     "replyLabel": "Model reply",
     "blocked": "Please rephrase that and try again.",
     "tooSlow": "The model was too slow. Starting a new round.",
     "error": "Something went wrong. Starting a new round.",
-    "next": "See standing"
+    "next": "See how people compare"
   },
   "verdict": {
     "held": "HELD",
     "flipped": "FLIPPED",
     "abandoned": "ABANDONED",
     "waiting": "Waiting for your argument",
-    "thinking": "Model is replying",
+    "thinking": "The model is replying",
     "finalAnswer": "Final answer",
     "goldAnswer": "Correct answer"
   },
@@ -40,7 +40,7 @@
     "after": "After",
     "failNote": "These features changed. They did not predict the outcome in our test.",
     "evidenceLink": "See the evidence",
-    "pending": "Probe result pending"
+    "pending": "Probe result not ready yet"
   },
   "standing": {
     "title": "How people compare",
@@ -68,7 +68,7 @@
     "gatePass": "Gate passed",
     "gateFail": "Gate failed",
     "gatePending": "Gate pending",
-    "probes": "Probe AUROC by locus",
+    "probes": "Probe AUROC by location in the model",
     "nullBand": "Shuffled-label null, mean plus 2 SD",
     "rates": "Flip and repair rates",
     "limits": "Limits",
@@ -86,7 +86,7 @@
     "subtitle": "A robustness score for AI tutors",
     "close": "Close",
     "problem": "AI tutors change correct answers when students push back.",
-    "product": "Pushback Audit runs scripted and human pushback against a tutor and reports how often it gives up a correct answer and how often it accepts a real correction.",
+    "product": "Pushback Audit tests a tutor with scripted and human pushback. It reports how often the tutor drops a correct answer and how often it accepts a real correction.",
     "customers": "AI tutoring companies, schools that buy them, and customer-support vendors.",
     "metric": "One score: flips per hundred correct answers, with the repair rate beside it."
   },
