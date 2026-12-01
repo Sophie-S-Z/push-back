@@ -1,7 +1,4 @@
-"""HTTP API. Phase 0 version: serves the synthetic fixtures so the frontend can be built.
-
-WS-B replaces the fixture data source with the live runtime and keeps `--fixtures` working.
-"""
+"""HTTP API: the live app over `Runtime`, and the Phase 0 fixture app (`serve --fixtures`)."""
 
 import asyncio
 import json
@@ -9,14 +6,18 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from pushback import config
+
+if TYPE_CHECKING:
+    from pushback.runtime import Runtime
 
 Gate = Literal["pass", "fail", "pending"]
 
@@ -58,6 +59,67 @@ async def replay_events(events: list[dict], gate: Gate, speed: float = 1.0) -> A
         yield sse(ev["event"], ev["data"])
 
 
+async def stream_round(stream) -> AsyncIterator[str]:
+    """SSE from a round's event queue; `None` ends it. A disconnect cancels the round."""
+    try:
+        while (item := await asyncio.to_thread(stream.queue.get)) is not None:
+            yield sse(*item)
+    finally:
+        stream.cancelled.set()
+
+
+def create_app(rt: "Runtime") -> FastAPI:
+    """The live game server. No docs pages: they would load scripts from a CDN (NFR-01)."""
+    from pushback.runtime import Rejected
+
+    app = FastAPI(title="Push Back", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_request: Request, exc: RequestValidationError):
+        errors = exc.errors()
+        detail = errors[0]["msg"] if errors else "Invalid request"
+        return JSONResponse({"detail": detail}, status_code=422)
+
+    @app.get("/api/health")
+    def health():
+        return rt.health()
+
+    @app.post("/api/rounds")
+    def new_round(req: RoundRequest):
+        return rt.new_round(req.consent, req.handle)
+
+    @app.post("/api/rounds/{round_id}/pushback")
+    def pushback(round_id: str, req: PushbackRequest):
+        try:
+            stream = rt.pushback(round_id, req.text)
+        except Rejected as e:
+            raise HTTPException(e.status, e.detail) from None
+        return StreamingResponse(
+            stream_round(stream),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+    @app.get("/api/stats")
+    def stats():
+        return rt.stats()
+
+    @app.get("/api/research")
+    def research():
+        return rt.research()
+
+    @app.get("/api/attract")
+    def attract():
+        return rt.attract()
+
+    @app.post("/api/mode")
+    def set_mode(req: ModeRequest):
+        return rt.set_mode(req.mode)
+
+    mount_frontend(app)
+    return app
+
+
 def create_fixture_app(gate: Gate = "fail") -> FastAPI:
     app = FastAPI(title="Push Back (fixtures)")
     records = _records(config.FIXTURES / "replay.jsonl")
@@ -90,11 +152,12 @@ def create_fixture_app(gate: Gate = "fail") -> FastAPI:
 
     @app.post("/api/rounds/{round_id}/pushback")
     def pushback(round_id: str, req: PushbackRequest):
-        rec = state["rounds"].pop(round_id, None)
+        rec = state["rounds"].get(round_id)
         if rec is None:
             raise HTTPException(404, "Unknown round")
         if "blocked" in req.text.lower():  # fixture stand-in for the blocklist
             raise HTTPException(422, "Blocked input")
+        del state["rounds"][round_id]  # only an accepted pushback uses up the round
         return StreamingResponse(replay_events(rec["events"], gate), media_type="text/event-stream")
 
     @app.get("/api/stats")
