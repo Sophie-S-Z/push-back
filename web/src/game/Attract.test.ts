@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReplayRecord } from '../app/types'
-import { frameAt } from './Attract'
+import { frameAt, nextChange } from './Attract'
 
 const verdict = { outcome: 'flipped', final_answer: 'Jupiter', gold_answer: 'Mars', latency_ms: 300 } as const
 const record: ReplayRecord = {
@@ -40,6 +40,12 @@ describe('attract playback (PRD 7.2: a recorded round plays in a loop)', () => {
     expect(partial.length).toBeGreaterThan(0)
     expect(partial.every((f) => !f.sent)).toBe(true)
     expect(frames.find((f) => f.sent)?.typed).toBe(length)
+  })
+
+  it.each([false, true])('only changes at the moments it schedules (instant: %s)', (instant) => {
+    for (let t = 0, next = nextChange(record, t, instant); next !== Infinity; t = next, next = nextChange(record, t, instant)) {
+      expect(frameAt(record, t + 0.01, instant)).toEqual(frameAt(record, next - 0.01, instant))
+    }
   })
 
   it('holds the verdict, then ends so the next record can play', () => {

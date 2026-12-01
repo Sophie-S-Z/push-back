@@ -2,10 +2,11 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import { useEffect } from 'react'
 import { copy } from '../app/copy'
 import type { FeatureItem, Gate, Phase } from '../app/types'
-import { NONE, num, percent, scale } from './format'
-import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, REDUCED, RISK_COUNT_S } from './motion'
+import { NONE, num, percent, scale } from '../app/format'
+import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, ENTER_S, REDUCED, RISK_COUNT_S } from '../app/motion'
+import { Empty } from '../ui/Empty'
 
-export interface MechanismPanelProps {
+interface MechanismPanelProps {
   gate: Gate
   phase: Phase
   risk: number | null
@@ -21,7 +22,7 @@ const ROW_SLOTS = 'min-h-[192px]' // 8 rows of 24 px, reserved so nothing shifts
 function RiskReading({ risk }: { risk: number | null }) {
   const reduced = useReducedMotion() ?? false
   const value = useMotionValue(0)
-  const shown = useTransform(value, percent)
+  const shown = useTransform(value, (v) => `${percent(v)}%`)
 
   useEffect(() => {
     if (risk === null || reduced) {
@@ -39,15 +40,15 @@ function RiskReading({ risk }: { risk: number | null }) {
     <div className="flex items-baseline justify-between gap-6 border-b border-line pb-4">
       <span className="type-body">{copy.mechanism.risk}</span>
       {risk === null ? (
-        <span className="font-mono text-[32px] leading-10 text-muted">{NONE}</span>
+        <span className="type-reading text-muted">{NONE}</span>
       ) : (
         <motion.span
           initial={reduced ? { opacity: 0 } : false}
           animate={{ opacity: 1 }}
           transition={REDUCED}
-          className="font-mono text-[32px] leading-10 tabular-nums"
+          className="type-reading"
         >
-          <span className="sr-only">{percent(risk)}</span>
+          <span className="sr-only">{percent(risk)}%</span>
           <motion.span aria-hidden="true">{shown}</motion.span>
         </motion.span>
       )}
@@ -100,7 +101,7 @@ function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => n
     <motion.li
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={reduced ? REDUCED : { duration: 0.2, delay: index * BAR_STAGGER_S }}
+      transition={reduced ? REDUCED : { duration: ENTER_S, delay: index * BAR_STAGGER_S }}
       aria-label={`${label}, ${copy.mechanism.before} ${num(before, 1)}, ${copy.mechanism.after} ${num(after, 1)}`}
       className={`${COLUMNS} h-6 items-center`}
     >
@@ -160,7 +161,7 @@ function Features({ phase, features }: { phase: Phase; features: FeatureItem[] |
             ))}
           </ol>
         )}
-        {empty && <p className="type-data border-t border-line pt-3 text-muted">{empty}</p>}
+        {empty && <Empty>{empty}</Empty>}
       </div>
     </section>
   )

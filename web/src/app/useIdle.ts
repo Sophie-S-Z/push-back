@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
 
-export const IDLE_MS = 45_000
+const IDLE_MS = 45_000
 const INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
 
 /** Calls onIdle after IDLE_MS with no pointer or keyboard input (FR-09). Inactive when `enabled` is false. */

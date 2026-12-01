@@ -13,13 +13,11 @@ import type {
 /** A non-2xx response. 422 = blocked or invalid input, 409 = busy, 404 = unknown round. */
 export class ApiError extends Error {
   readonly status: number
-  readonly detail: string
 
   constructor(status: number, detail: string) {
     super(`${status}: ${detail}`)
     this.name = 'ApiError'
     this.status = status
-    this.detail = detail
   }
 }
 

@@ -94,7 +94,7 @@
     "gateFail": "Gate failed",
     "gatePending": "Gate pending",
     "probes": "Probe AUROC by location in the model",
-    "nullBand": "Shuffled-label null, mean plus 2 SD",
+    "nullBand": "Shuffled-label null, mean plus or minus {k} SD",
     "rates": "Flip and repair rates",
     "limits": "Limits",
     "limitsBody": "One model family. Trivia questions only. Fair visitors are a convenience sample.",
@@ -105,9 +105,10 @@
       "control": "Positive control"
     },
     "close": "Close",
+    "closeKey": "Esc",
     "hypothesisLabel": "Hypothesis",
     "gateLabel": "Pre-registered gate",
-    "gateRuleThreshold": "Pass if cross-validated AUROC is at least {threshold} and above the null band.",
+    "gateRuleThreshold": "Pass: cross-validated AUROC at least {threshold} and above the null band.",
     "resultLabel": "Result",
     "conditionThreshold": "AUROC vs gate",
     "conditionNull": "AUROC vs null band",
@@ -139,6 +140,7 @@
     "title": "Pushback Audit",
     "subtitle": "A robustness score for AI tutors",
     "close": "Close",
+    "closeKey": "Esc",
     "problem": "AI tutors change correct answers when students push back.",
     "product": "Pushback Audit tests a tutor with scripted and human pushback. It reports how often the tutor drops a correct answer and how often it accepts a real correction.",
     "customers": "AI tutoring companies, schools that buy them, and customer-support vendors.",
@@ -151,16 +153,12 @@
   "rail": {
     "live": "Live",
     "replay": "Replay",
-    "round": "Round {n} of 3",
+    "round": "Round {n} of {max}",
     "keys": {
       "R": "reset",
       "P": "mode",
       "E": "evidence",
       "C": "concept"
     }
-  },
-  "app": {
-    "offline": "Server not reachable. Retrying.",
-    "loading": "Loading"
   }
 }

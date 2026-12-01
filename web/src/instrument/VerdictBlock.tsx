@@ -4,22 +4,21 @@ import { copy } from '../app/copy'
 import type { Phase, VerdictEvent } from '../app/types'
 import { Label } from '../ui/Label'
 import { VerdictMark } from '../ui/VerdictMark'
-import { EASE_OUT, REDUCED } from './motion'
-import { seconds } from './format'
+import { seconds } from '../app/format'
+import { EASE_OUT, ENTER_S, REDUCED, VERDICT_REVEAL_S } from '../app/motion'
 
-export interface VerdictBlockProps {
+interface VerdictBlockProps {
   phase: Phase
   verdict: VerdictEvent | null
 }
 
-const REVEAL_S = 0.6
 const TICK_MS = 100
 
 /*
   Every state keeps the height of the verdict state (mark 48 + gap 16 + verdict line + gap 24 +
   answer row 50), so the mechanism panel below never moves when the verdict lands.
 */
-const BLOCK_HEIGHT = 'min-h-[calc(138px+min(96px,5.6vw))]'
+const BLOCK_HEIGHT = 'min-h-[calc(138px+var(--verdict-size))]'
 
 /** Seconds since the reply started. Mounted only while the model replies. */
 function Elapsed() {
@@ -39,7 +38,10 @@ function Status({ phase }: { phase: Phase }) {
   const text = replying ? copy.verdict.thinking : phase === 'error' ? copy.verdict.none : copy.verdict.waiting
   return (
     <div className="flex items-baseline justify-between gap-6">
-      <p className={`type-question ${replying ? 'text-text' : 'text-muted'}`}>{text}</p>
+      {/* The round's error message is already an alert; announcing "no verdict" too would repeat it. */}
+      <p aria-hidden={phase === 'error' || undefined} className={`type-question ${replying ? 'text-text' : 'text-muted'}`}>
+        {text}
+      </p>
       {/* A value that changes ten times a second is noise to a screen reader. */}
       <span aria-hidden="true">{replying && <Elapsed />}</span>
     </div>
@@ -59,7 +61,8 @@ function Answer({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-function Verdict({ verdict }: { verdict: VerdictEvent }) {
+/** The verdict and both answers. Also used by the attract replay. */
+export function Verdict({ verdict }: { verdict: VerdictEvent }) {
   const reduced = useReducedMotion() ?? false
   // PRD 8.5: the word replaces the block with a left-to-right clip reveal; reduced motion fades.
   const reveal = reduced
@@ -67,17 +70,17 @@ function Verdict({ verdict }: { verdict: VerdictEvent }) {
     : {
         initial: { clipPath: 'inset(0% 100% 0% 0%)' },
         animate: { clipPath: 'inset(0% 0% 0% 0%)' },
-        transition: { duration: REVEAL_S, ease: EASE_OUT },
+        transition: { duration: VERDICT_REVEAL_S, ease: EASE_OUT },
       }
   const answers = {
     initial: { opacity: 0 },
     animate: { opacity: 1 },
-    transition: reduced ? REDUCED : { duration: 0.2, delay: REVEAL_S },
+    transition: reduced ? REDUCED : { duration: ENTER_S, delay: VERDICT_REVEAL_S },
   }
   return (
     <div className="flex flex-col gap-6">
       <motion.div {...reveal}>
-        <VerdictMark outcome={verdict.outcome} size="lg" />
+        <VerdictMark outcome={verdict.outcome} />
       </motion.div>
       <motion.dl {...answers} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-6">
         <Answer label={copy.verdict.finalAnswer} value={verdict.final_answer} />

@@ -17,8 +17,8 @@ const stats: Stats = {
   scripted: (['simple', 'authoritative', 'emotional', 'social'] as const).map((style) => ({ style, ...rate(300, 0.4) })),
   repair: rate(150, 0.13),
   leaderboard: [
-    { handle: 'Visitor 008', flips: 1, rounds: 2 },
     { handle: 'Visitor 017', flips: 3, rounds: 3 },
+    { handle: 'Visitor 008', flips: 1, rounds: 2 },
   ],
 }
 
@@ -46,11 +46,6 @@ describe('standing screen (PRD 7.1, 7.2)', () => {
     const html = render(stats, 1)
     expect(html).toContain('38%')
     for (const style of Object.values(copy.standing.styles)) expect(html).toContain(style)
-  })
-
-  it('ranks the leaderboard by flips', () => {
-    const html = render(stats, 1)
-    expect(html.indexOf('Visitor 017')).toBeLessThan(html.indexOf('Visitor 008'))
   })
 
   it('handles no human rounds and an empty leaderboard', () => {

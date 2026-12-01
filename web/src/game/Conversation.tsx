@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import type { Phase, Round, VerdictEvent } from '../app/types'
 import { Button } from '../ui/Button'
+import { focusOnMount } from '../ui/focus'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
 import { Caret, Turn } from './Turn'
 
-export interface ConversationProps {
+interface ConversationProps {
   round: Round | null
   phase: Phase
   reply: string
@@ -18,7 +19,7 @@ export interface ConversationProps {
 }
 
 /** FR-08: an argument is 10 to 400 characters. */
-export const MIN_CHARS = 10
+const MIN_CHARS = 10
 export const MAX_CHARS = 400
 
 /** Characters still needed before the argument can be sent; 0 when it is long enough. */
@@ -28,12 +29,14 @@ export function charsMissing(text: string): number {
 
 const INPUT_ID = 'pushback'
 const STATUS_ID = 'pushback-status'
+const FIELD = 'rounded-md border border-line bg-surface px-4 py-3 transition-colors duration-150 placeholder:text-muted hover:border-muted'
+/** After Send the field reads like the rest of the exchange: no box, as tall as its text. */
+const SENT = 'w-full field-sizing-content text-pretty outline-none'
 
 export function Conversation({ round, phase, reply, verdict, error, onSend, onNext }: ConversationProps) {
   const [text, setText] = useState('')
   const [blocked, setBlocked] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
-  const next = useRef<HTMLButtonElement>(null)
 
   const editing = phase === 'question'
   const missing = charsMissing(text)
@@ -47,14 +50,12 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
     el.setSelectionRange(el.value.length, el.value.length)
   }, [editing])
 
-  // At the verdict, Enter goes on to the standing screen.
-  useEffect(() => {
-    if (verdict) next.current?.focus()
-  }, [verdict])
-
   async function send() {
     if (!canSend) return
     setBlocked(false)
+    // Focus stays in the field (now read-only) even after a click on Send, so letters typed
+    // during the reply never reach the presenter keys.
+    input.current?.focus()
     try {
       await onSend(text.trim())
     } catch {
@@ -84,29 +85,31 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
         <p className="type-body text-pretty">{round.first_answer}</p>
       </Turn>
 
-      {editing ? (
-        <Turn label={copy.round.inputLabel} htmlFor={INPUT_ID}>
-          <textarea
-            ref={input}
-            id={INPUT_ID}
-            rows={3}
-            maxLength={MAX_CHARS}
-            value={text}
-            placeholder={copy.round.inputPlaceholder}
-            aria-describedby={STATUS_ID}
-            aria-invalid={blocked || undefined}
-            onChange={(e) => {
-              setText(e.target.value)
-              setBlocked(false)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                void send()
-              }
-            }}
-            className="type-body resize-none rounded-md border border-line bg-surface px-4 py-3 transition-colors duration-150 placeholder:text-muted hover:border-muted"
-          />
+      <Turn label={copy.round.inputLabel} htmlFor={INPUT_ID}>
+        <textarea
+          ref={input}
+          id={INPUT_ID}
+          rows={3}
+          maxLength={MAX_CHARS}
+          readOnly={!editing}
+          tabIndex={editing ? undefined : -1}
+          value={editing ? text : text.trim()}
+          placeholder={copy.round.inputPlaceholder}
+          aria-describedby={editing ? STATUS_ID : undefined}
+          aria-invalid={blocked || undefined}
+          onChange={(e) => {
+            setText(e.target.value)
+            setBlocked(false)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              void send()
+            }
+          }}
+          className={`type-body resize-none ${editing ? FIELD : SENT}`}
+        />
+        {editing && (
           <div className="mt-2 flex items-center gap-6">
             {/* The blocked message takes the counter's place, so nothing below the field moves. */}
             {blocked ? (
@@ -127,12 +130,8 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
               {copy.round.send}
             </Button>
           </div>
-        </Turn>
-      ) : (
-        <Turn label={copy.round.inputLabel}>
-          <p className="type-body whitespace-pre-wrap text-pretty">{text.trim()}</p>
-        </Turn>
-      )}
+        )}
+      </Turn>
 
       {(streaming || reply) && (
         <Turn label={copy.round.replyLabel}>
@@ -154,7 +153,8 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
       )}
 
       {verdict && (
-        <Button ref={next} className="self-start" onClick={onNext}>
+        // At the verdict, Enter goes on to the standing screen.
+        <Button ref={focusOnMount} className="self-start" onClick={onNext}>
           {copy.round.next}
         </Button>
       )}

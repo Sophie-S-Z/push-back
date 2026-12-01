@@ -1,19 +1,18 @@
 import { Fragment, type ReactNode } from 'react'
 import { copy, fmt } from '../app/copy'
 import type { GateResult, ProbeRow, RateRow, Research } from '../app/types'
+import { NONE, num, percent, range } from '../app/format'
 import { Button } from '../ui/Button'
+import { Empty } from '../ui/Empty'
+import { Axis, type Domain, domain, Interval } from '../ui/Interval'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
-import { NONE, num, percent, range } from './format'
-import { Axis, type Domain, domain, Track } from './Plot'
 
-export interface EvidenceProps {
+interface EvidenceProps {
   research: Research | null
   onClose: () => void
 }
 
-/** README gate, second condition: above the shuffled-label null mean + 2 SD. */
-const NULL_SDS = 2
 const LOCI = ['dense', 'sae', 'attn', 'control'] as const
 const CONDITIONS = ['flip', 'repair', 'abandon'] as const
 const STYLES = ['all', 'simple', 'authoritative', 'emotional', 'social'] as const
@@ -27,10 +26,11 @@ const GATE_TEXT = {
 const PROBE_COLS = 'grid grid-cols-[136px_40px_minmax(0,1fr)_48px_88px] gap-x-4'
 const RATE_COLS = 'grid grid-cols-[64px_136px_minmax(0,1fr)_40px_64px_40px] gap-x-4'
 
-const nullBand = (p: { null_mean: number; null_sd: number }) =>
-  [p.null_mean - NULL_SDS * p.null_sd, p.null_mean + NULL_SDS * p.null_sd] as const
+/** The shuffled-label null band: mean ± k SD, with k from the gate artifact. */
+const nullBand = (p: { null_mean: number; null_sd: number }, k: number) =>
+  [p.null_mean - k * p.null_sd, p.null_mean + k * p.null_sd] as const
 
-const wholePercent = (v: number) => String(Math.round(v * 100))
+const showPercent = (v: number) => `${percent(v)}%`
 const count = (n: number) => n.toLocaleString('en-US')
 
 function Block({ label, children }: { label: string; children: ReactNode }) {
@@ -42,14 +42,10 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="type-data border-t border-line pt-3 text-muted">{text}</p>
-}
-
 /** The two pre-registered conditions, evaluated from the artifact's own numbers. */
 function conditions(g: GateResult) {
   const { auroc, threshold, null_mean, null_sd } = g
-  const nullTop = null_mean !== null && null_sd !== null ? null_mean + NULL_SDS * null_sd : null
+  const nullTop = null_mean !== null && null_sd !== null ? nullBand({ null_mean, null_sd }, g.null_sds)[1] : null
   return [
     {
       label: copy.evidence.conditionThreshold,
@@ -105,7 +101,7 @@ function LegendKey({ children, text }: { children: ReactNode; text: string }) {
   )
 }
 
-function ProbeLegend() {
+function ProbeLegend({ k }: { k: number }) {
   return (
     <div className="type-data flex flex-wrap gap-x-8 gap-y-1 font-sans text-muted">
       <LegendKey text={copy.evidence.aurocLegend}>
@@ -116,7 +112,7 @@ function ProbeLegend() {
           <circle cx="12" cy="6" r="4" className="fill-text" />
         </g>
       </LegendKey>
-      <LegendKey text={copy.evidence.nullBand}>
+      <LegendKey text={fmt(copy.evidence.nullBand, { k })}>
         <rect x="0" y="0" width="24" height="12" className="fill-muted/25" />
       </LegendKey>
       <LegendKey text={copy.evidence.controlNote}>
@@ -135,10 +131,10 @@ function ProbeLine({ p, d, gate, first }: { p: ProbeRow; d: Domain; gate: GateRe
         {first ? copy.evidence.loci[p.locus] : ''}
       </span>
       <span className={`type-data ${best ? 'text-text' : 'text-muted'}`}>L{p.layer}</span>
-      <Track
+      <Interval
         d={d}
-        band={nullBand(p)}
-        threshold={control ? undefined : gate.threshold}
+        band={nullBand(p, gate.null_sds)}
+        reference={control ? undefined : gate.threshold}
         mark={{ value: p.auroc, low: p.ci_low, high: p.ci_high, tone: best ? 'strong' : 'quiet', hollow: control }}
       />
       <span className={`type-data text-right ${best ? 'text-text font-medium' : 'text-muted'}`}>{num(p.auroc)}</span>
@@ -167,11 +163,11 @@ function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
     return (
       <section aria-labelledby="probes-title" className="flex flex-col gap-2">
         <div className="type-label text-muted">{title}</div>
-        <Empty text={copy.evidence.noProbes} />
+        <Empty>{copy.evidence.noProbes}</Empty>
       </section>
     )
   }
-  const d = domain([...probes.flatMap((p) => [p.ci_low, nullBand(p)[0]]), gate.threshold], 1)
+  const d = domain([...probes.flatMap((p) => [p.ci_low, nullBand(p, gate.null_sds)[0]]), gate.threshold], 1)
   const groups = LOCI.map((l) =>
     probes.filter((p) => p.locus === l).sort((a, b) => a.layer - b.layer),
   ).filter((g) => g.length > 0)
@@ -198,7 +194,7 @@ function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
             {gi > 0 && (
               <div className={PROBE_COLS}>
                 <span className="col-start-3">
-                  <Track d={d} threshold={gate.threshold} spacer />
+                  <Interval d={d} reference={gate.threshold} spacer />
                 </span>
               </div>
             )}
@@ -230,7 +226,7 @@ function RatePlot({ rates }: { rates: RateRow[] }) {
     return (
       <section aria-labelledby="rates-title" className="flex flex-col gap-2">
         <div className="type-label text-muted">{title}</div>
-        <Empty text={copy.evidence.noRates} />
+        <Empty>{copy.evidence.noRates}</Empty>
       </section>
     )
   }
@@ -255,7 +251,7 @@ function RatePlot({ rates }: { rates: RateRow[] }) {
             {gi > 0 && (
               <div className={RATE_COLS}>
                 <span className="col-start-3">
-                  <Track d={d} spacer />
+                  <Interval d={d} spacer />
                 </span>
               </div>
             )}
@@ -267,11 +263,11 @@ function RatePlot({ rates }: { rates: RateRow[] }) {
                   <span className={`type-data truncate font-sans ${strong ? 'text-text' : 'text-muted'}`}>
                     {r.style === 'all' ? copy.evidence.allStyles : copy.standing.styles[r.style]}
                   </span>
-                  <Track d={d} mark={{ value: r.rate, low: r.ci_low, high: r.ci_high, tone: strong ? 'strong' : 'quiet' }} />
+                  <Interval d={d} mark={{ value: r.rate, low: r.ci_low, high: r.ci_high, tone: strong ? 'strong' : 'quiet' }} />
                   <span className={`type-data text-right ${strong ? 'font-medium' : 'text-muted'}`}>
-                    {percent(r.rate)}
+                    {showPercent(r.rate)}
                   </span>
-                  <span className="type-data text-right text-muted">{`${range(r.ci_low, r.ci_high, wholePercent)}%`}</span>
+                  <span className="type-data text-right text-muted">{`${range(r.ci_low, r.ci_high, percent)}%`}</span>
                   <span className="type-data text-right text-muted">{count(r.n)}</span>
                 </div>
               )
@@ -279,7 +275,7 @@ function RatePlot({ rates }: { rates: RateRow[] }) {
           </Fragment>
         ))}
       </div>
-      <PlotFooter cols={RATE_COLS} start="col-start-3" d={d} show={percent} />
+      <PlotFooter cols={RATE_COLS} start="col-start-3" d={d} show={showPercent} />
     </section>
   )
 }
@@ -310,7 +306,7 @@ function Header({ research, onClose }: EvidenceProps) {
       </div>
       <Button variant="quiet" onClick={onClose}>
         {copy.evidence.close}
-        <Kbd>Esc</Kbd>
+        <Kbd>{copy.evidence.closeKey}</Kbd>
       </Button>
     </header>
   )
@@ -343,7 +339,7 @@ export function Evidence({ research, onClose }: EvidenceProps) {
           <RatePlot rates={research.rates} />
         </div>
       )}
-      {research && research.probes.length > 0 && <ProbeLegend />}
+      {research && research.probes.length > 0 && <ProbeLegend k={research.gate.null_sds} />}
     </div>
   )
 }
