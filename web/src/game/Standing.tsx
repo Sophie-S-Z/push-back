@@ -1,11 +1,13 @@
 import { copy, fmt } from '../app/copy'
+import { percent, scale } from '../app/format'
 import { MAX_ROUNDS } from '../app/machine'
 import type { LeaderboardRow, Rate, Stats } from '../app/types'
 import { Button } from '../ui/Button'
-import { Interval } from '../ui/Interval'
+import { focusOnMount } from '../ui/focus'
+import { Axis, type Domain, Interval } from '../ui/Interval'
 import { Label } from '../ui/Label'
 
-export interface StandingProps {
+interface StandingProps {
   stats: Stats | null
   handle: string | null
   roundsPlayed: number
@@ -14,23 +16,18 @@ export interface StandingProps {
 }
 
 const LEADERBOARD_ROWS = 8
-const AXIS = [0, 0.5, 1]
-
-const percent = (v: number) => Math.round(v * 100)
+/** Every rate shares one fixed scale from 0 to 100%. */
+const SCALE: Domain = { x: scale(0, 1), ticks: [0, 0.5, 1] }
 
 /** Name, shared-scale interval, then the number. Every row uses the same columns so the scales align. */
 const ROW = 'grid grid-cols-[208px_1fr_104px] items-center gap-x-6'
-
-function focusOnMount(el: HTMLElement | null) {
-  el?.focus()
-}
 
 interface RateRowProps {
   name: string
   rate: Rate
   /** Text for a rate with no rounds behind it. */
   empty: string
-  /** Vertical reference tick, e.g. the fair-visitor rate on each scripted row. */
+  /** Reference line, e.g. the fair-visitor rate on each scripted row. */
   reference?: number | undefined
   strong?: boolean
 }
@@ -48,7 +45,12 @@ function RateRow({ name, rate, empty, reference, strong = false }: RateRowProps)
         <span className={`type-body ${strong ? 'font-medium' : ''}`}>{name}</span>
         <span className="type-data text-muted">{fmt(copy.standing.sampleSize, { n: rate.n })}</span>
       </div>
-      <Interval value={known ? value : null} low={low} high={high} threshold={reference} label={aria} />
+      <Interval
+        d={SCALE}
+        mark={known && low !== null && high !== null ? { value, low, high, tone: 'strong' } : undefined}
+        reference={reference}
+        label={aria}
+      />
       {known ? (
         <div className="flex flex-col items-end">
           <span className="type-body font-mono tabular-nums">{percent(value)}%</span>
@@ -61,26 +63,6 @@ function RateRow({ name, rate, empty, reference, strong = false }: RateRowProps)
       ) : (
         <span className="type-data text-right text-muted">{empty}</span>
       )}
-    </div>
-  )
-}
-
-function Axis() {
-  return (
-    <div className={ROW} aria-hidden="true">
-      <span />
-      <div className="type-data relative h-5 text-muted">
-        {AXIS.map((t) => (
-          <span
-            key={t}
-            className="absolute top-0 -translate-x-1/2 first:translate-x-0 last:-translate-x-full"
-            style={{ left: `${t * 100}%` }}
-          >
-            {percent(t)}%
-          </span>
-        ))}
-      </div>
-      <span />
     </div>
   )
 }
@@ -112,17 +94,19 @@ function Rates({ stats }: { stats: Stats }) {
       <section className="flex flex-col gap-2 border-t border-line pt-6">
         <Label>{copy.standing.repair}</Label>
         <RateRow name={copy.standing.repairRow} rate={repair} empty={copy.standing.noData} />
-        <Axis />
+        <div className={ROW}>
+          <span />
+          <Axis d={SCALE} show={(v) => `${percent(v)}%`} />
+          <span />
+        </div>
       </section>
     </div>
   )
 }
 
 function Leaderboard({ rows, handle }: { rows: LeaderboardRow[]; handle: string | null }) {
-  const ranked = rows
-    .filter((r) => r.flips > 0)
-    .toSorted((a, b) => b.flips - a.flips || a.rounds - b.rounds)
-    .slice(0, LEADERBOARD_ROWS)
+  // The server sends only visitors with flips, already ranked.
+  const ranked = rows.slice(0, LEADERBOARD_ROWS)
   if (ranked.length === 0) return <p className="type-body text-muted">{copy.standing.empty}</p>
   return (
     <table className="w-full border-collapse">

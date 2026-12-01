@@ -57,10 +57,27 @@
 */
 @utility type-verdict {
   font-family: var(--font-sans);
-  font-size: min(96px, 5.6vw);
+  font-size: var(--verdict-size);
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+/* The attract headline. */
+@utility type-display {
+  font-family: var(--font-sans);
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* A single large reading, such as the flip risk. */
+@utility type-reading {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  line-height: 40px;
+  font-variant-numeric: tabular-nums;
 }
 
 @utility type-question {
@@ -92,6 +109,10 @@
 }
 
 @layer base {
+  :root {
+    --verdict-size: min(96px, 5.6vw);
+  }
+
   html,
   body {
     background: var(--color-bg);

@@ -1,4 +1,4 @@
-// Number formatting for the instrument. Every value passed in comes from the API.
+// Number formatting shared by every screen. Every value passed in comes from the API.
 
 const MINUS = '−'
 const EN_DASH = '–'
@@ -9,9 +9,9 @@ export function num(v: number, digits = 2): string {
   return v < 0 && Number(s) !== 0 ? `${MINUS}${s}` : s
 }
 
-/** A proportion on [0, 1] as a whole percent. */
+/** A proportion on [0, 1] as a whole number of percent, without the sign. */
 export function percent(v: number): string {
-  return `${Math.round(v * 100)}%`
+  return String(Math.round(v * 100))
 }
 
 /** An interval such as "0.56–0.66". */

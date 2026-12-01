@@ -3,7 +3,7 @@ import { Button } from '../ui/Button'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
 
-export interface ConceptProps {
+interface ConceptProps {
   onClose: () => void
 }
 
@@ -23,7 +23,7 @@ export function Concept({ onClose }: ConceptProps) {
     <div className="relative h-full overflow-y-auto px-12 py-8">
       <Button variant="quiet" className="absolute top-8 right-12" onClick={onClose}>
         {c.close}
-        <Kbd>Esc</Kbd>
+        <Kbd>{c.closeKey}</Kbd>
       </Button>
       {/* Both columns hang from one top rule, like a specification sheet. */}
       <div className="grid min-h-full grid-cols-[5fr_7fr] content-center items-start gap-16 py-16">

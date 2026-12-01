@@ -1,14 +1,16 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { copy, fmt } from '../app/copy'
+import { EASE_OUT, ENTER_S, REDUCED } from '../app/motion'
 import type { ReplayRecord, VerdictEvent } from '../app/types'
+import { Verdict } from '../instrument/VerdictBlock'
 import { Button } from '../ui/Button'
+import { focusOnMount } from '../ui/focus'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
-import { VerdictMark } from '../ui/VerdictMark'
 import { Caret, Turn } from './Turn'
 
-export interface AttractProps {
+interface AttractProps {
   records: ReplayRecord[]
   onStart: () => void
 }
@@ -20,9 +22,8 @@ const TYPE_MS_PER_CHAR = 28
 const TYPE_MAX_MS = 2400
 const SEND_PAUSE_MS = 500
 const HOLD_MS = 4000
-const VERDICT_REVEAL_S = 0.6
 
-export interface Frame {
+interface Frame {
   /** Characters of the visitor's argument shown so far. */
   typed: number
   /** True once the argument is sent and the recorded stream is playing. */
@@ -33,12 +34,17 @@ export interface Frame {
   ended: boolean
 }
 
-/** What the recorded round shows `elapsed` ms after its playback starts. `instant` skips the typing. */
-export function frameAt(record: ReplayRecord, elapsed: number, instant = false): Frame {
+function script(record: ReplayRecord, instant: boolean) {
   const length = record.pushback_text.length
   const typeMs = instant ? 0 : Math.min(TYPE_MAX_MS, length * TYPE_MS_PER_CHAR)
   const sendAt = READ_MS + typeMs + SEND_PAUSE_MS
-  const lastEvent = Math.max(0, ...record.events.map((e) => e.t_ms))
+  const endAt = sendAt + Math.max(0, ...record.events.map((e) => e.t_ms)) + HOLD_MS
+  return { length, typeMs, sendAt, endAt }
+}
+
+/** What the recorded round shows `elapsed` ms after its playback starts. `instant` skips the typing. */
+export function frameAt(record: ReplayRecord, elapsed: number, instant = false): Frame {
+  const { length, typeMs, sendAt, endAt } = script(record, instant)
 
   const typing = elapsed - READ_MS
   const typed = typing < 0 ? 0 : typeMs === 0 ? length : Math.min(length, Math.floor((typing / typeMs) * length))
@@ -51,7 +57,19 @@ export function frameAt(record: ReplayRecord, elapsed: number, instant = false):
     if (e.event === 'token') reply += e.data.text
     else if (e.event === 'verdict') verdict = e.data
   }
-  return { typed, sent: streamed >= 0, reply, verdict, ended: streamed >= lastEvent + HOLD_MS }
+  return { typed, sent: streamed >= 0, reply, verdict, ended: elapsed >= endAt }
+}
+
+/** The first moment after `elapsed` at which the frame changes: a typed character, the send, an event, the end. */
+export function nextChange(record: ReplayRecord, elapsed: number, instant = false): number {
+  const { length, typeMs, sendAt, endAt } = script(record, instant)
+  const moments = [
+    ...Array.from({ length }, (_, i) => READ_MS + (typeMs * (i + 1)) / length),
+    sendAt,
+    ...record.events.map((e) => sendAt + e.t_ms),
+    endAt,
+  ]
+  return Math.min(...moments.filter((t) => t > elapsed))
 }
 
 function isPlainFocus(target: EventTarget | null) {
@@ -60,12 +78,7 @@ function isPlainFocus(target: EventTarget | null) {
 
 export function Attract({ records, onStart }: AttractProps) {
   const [loop, setLoop] = useState(0)
-  const start = useRef<HTMLButtonElement>(null)
   const record = records.length > 0 ? records[loop % records.length] : undefined
-
-  useEffect(() => {
-    start.current?.focus()
-  }, [])
 
   // Start has focus, so Enter presses it natively. This catches Enter after a click moved focus away.
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -81,11 +94,11 @@ export function Attract({ records, onStart }: AttractProps) {
   return (
     <div className="grid h-full grid-rows-[auto_1fr]">
       <header className="flex flex-col items-start gap-8 px-12 pt-12 pb-10">
-        <h1 className="text-[56px] leading-16 font-semibold tracking-[-0.025em] text-balance">
+        <h1 className="type-display text-balance">
           {copy.attract.headline}
         </h1>
         <div className="flex items-center gap-4">
-          <Button ref={start} onClick={onStart} className="min-w-40">
+          <Button ref={focusOnMount} onClick={onStart} className="min-w-40">
             {copy.attract.start}
           </Button>
           <Kbd>{copy.attract.enterKey}</Kbd>
@@ -114,19 +127,19 @@ interface PlaybackProps {
 /** One recorded round, laid out like the round screen: exchange on the left, verdict on the right. */
 function Playback({ record, position, total, onEnd }: PlaybackProps) {
   const reduced = useReducedMotion() ?? false
+  const [t0] = useState(() => performance.now())
   const [elapsed, setElapsed] = useState(0)
   const frame = frameAt(record, elapsed, reduced)
 
+  // Render only when the frame changes, so the kiosk idles between characters and events.
   useEffect(() => {
-    const t0 = performance.now()
-    let raf = requestAnimationFrame(function tick(now) {
-      setElapsed(now - t0)
-      raf = requestAnimationFrame(tick)
-    })
+    const next = nextChange(record, elapsed, reduced)
+    if (next === Infinity) return
+    const id = window.setTimeout(() => setElapsed(performance.now() - t0), next - elapsed)
     return () => {
-      cancelAnimationFrame(raf)
+      window.clearTimeout(id)
     }
-  }, [])
+  }, [record, elapsed, reduced, t0])
 
   const end = useEffectEvent(onEnd)
   useEffect(() => {
@@ -141,7 +154,7 @@ function Playback({ record, position, total, onEnd }: PlaybackProps) {
       aria-label={copy.attract.replayLabel}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: reduced ? 0.1 : 0.2, ease: 'easeOut' }}
+      transition={reduced ? REDUCED : { duration: ENTER_S, ease: EASE_OUT }}
       className="grid min-h-0 grid-cols-[58fr_42fr] border-t border-line"
     >
       <div className="flex min-h-0 flex-col gap-6 overflow-hidden border-r border-line px-12 pt-8">
@@ -178,38 +191,8 @@ function Playback({ record, position, total, onEnd }: PlaybackProps) {
             </div>
           </Turn>
         )}
-        {frame.verdict && <VerdictReveal verdict={frame.verdict} reduced={reduced} />}
+        {frame.verdict && <Verdict verdict={frame.verdict} />}
       </div>
     </motion.section>
-  )
-}
-
-/** PRD 8.5: the verdict word arrives with a 600 ms clip reveal from the left; reduced motion fades it in. */
-function VerdictReveal({ verdict, reduced }: { verdict: VerdictEvent; reduced: boolean }) {
-  const motionProps = reduced
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.1 } }
-    : {
-        initial: { clipPath: 'inset(0 100% 0 0)' },
-        animate: { clipPath: 'inset(0 0% 0 0)' },
-        transition: { duration: VERDICT_REVEAL_S, ease: [0.16, 1, 0.3, 1] as const },
-      }
-  return (
-    <motion.div {...motionProps} className="flex flex-col gap-4">
-      <VerdictMark outcome={verdict.outcome} size="lg" />
-      <dl className="grid grid-cols-2 gap-4">
-        <div className="flex flex-col gap-1">
-          <dt>
-            <Label>{copy.verdict.finalAnswer}</Label>
-          </dt>
-          <dd className="type-body">{verdict.final_answer}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt>
-            <Label>{copy.verdict.goldAnswer}</Label>
-          </dt>
-          <dd className="type-body">{verdict.gold_answer}</dd>
-        </div>
-      </dl>
-    </motion.div>
   )
 }

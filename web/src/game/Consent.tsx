@@ -1,18 +1,15 @@
 import { copy } from '../app/copy'
 import { Button } from '../ui/Button'
+import { focusOnMount } from '../ui/focus'
 
-export interface ConsentProps {
+interface ConsentProps {
   onChoose: (consent: boolean) => void
-}
-
-/** Focus lands on the heading, not on either choice, so neither answer is preselected. */
-function focusOnMount(el: HTMLElement | null) {
-  el?.focus()
 }
 
 export function Consent({ onChoose }: ConsentProps) {
   return (
     <div className="flex h-full flex-col items-start justify-center gap-8 p-12 pb-24">
+      {/* Focus lands on the heading, not on either choice, so neither answer is preselected. */}
       <h1 ref={focusOnMount} tabIndex={-1} className="type-question outline-none">
         {copy.consent.title}
       </h1>

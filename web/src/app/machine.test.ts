@@ -51,6 +51,10 @@ describe('visitor flow', () => {
     expect(s).toMatchObject({ phase: 'verdict', features: items })
   })
 
+  it('DONE after the verdict without features settles the panel as empty', () => {
+    expect(reduce(atVerdict, { type: 'DONE' })).toMatchObject({ phase: 'verdict', verdict, features: [] })
+  })
+
   it('NEXT goes from the verdict to standing', () => {
     expect(atStanding.screen).toBe('standing')
   })
@@ -113,8 +117,10 @@ describe('blocked input and errors', () => {
     expect(s).toMatchObject({ screen: 'round', phase: 'loading', round: null, error: null, roundsPlayed: 1 })
   })
 
-  it('an error after the verdict leaves the verdict standing', () => {
-    expect(reduce(atVerdict, { type: 'ERROR', message: 'x' })).toBe(atVerdict)
+  it('an error after the verdict leaves the verdict standing and settles the features', () => {
+    expect(reduce(atVerdict, { type: 'ERROR', message: 'x' })).toMatchObject({ phase: 'verdict', verdict, features: [], error: null })
+    const withFeatures = reduce(atVerdict, { type: 'FEATURES', items })
+    expect(reduce(withFeatures, { type: 'ERROR', message: 'x' })).toBe(withFeatures)
   })
 })
 

@@ -5,12 +5,14 @@ import { Consent } from '../game/Consent'
 import { Standing } from '../game/Standing'
 import { Concept } from '../instrument/Concept'
 import { Evidence } from '../instrument/Evidence'
+import { focusOnMount } from '../ui/focus'
 import { ApiError, createRound, getAttract, getHealth, getResearch, getStats, setMode, streamPushback } from './api'
 import { copy } from './copy'
 import { actionFor, initialState, reduce } from './machine'
+import { EASE_OUT, ENTER_S, REDUCED } from './motion'
 import { Rail } from './Rail'
 import { RoundScreen } from './RoundScreen'
-import type { Health, ReplayRecord, Research, Stats } from './types'
+import type { Health, Overlay, ReplayRecord, Research, Stats } from './types'
 import { useIdle } from './useIdle'
 import { useKeys } from './useKeys'
 
@@ -24,18 +26,13 @@ const TIMED_OUT = 'timed out'
 const ENTER = {
   initial: { opacity: 0, y: 8 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.2, ease: 'easeOut' },
+  transition: { duration: ENTER_S, ease: EASE_OUT },
 } as const
 const ENTER_REDUCED = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
-  transition: { duration: 0.1 },
+  transition: REDUCED,
 } as const
-
-/** Stable ref callback: focuses an overlay once when it mounts, so Tab starts inside it. */
-function focusOnMount(el: HTMLElement | null) {
-  el?.focus()
-}
 
 function logError(err: unknown) {
   console.error(err)
@@ -48,6 +45,8 @@ export function App() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [research, setResearch] = useState<Research | null>(null)
   const stream = useRef<AbortController | null>(null)
+  /** What had focus when an overlay opened; it gets focus back when the overlay closes. */
+  const opener = useRef<Element | null>(null)
   const reducedMotion = useReducedMotion()
   const { screen, overlay, phase, consent, handle, round } = state
 
@@ -88,7 +87,7 @@ export function App() {
   // The server may have just switched to replay, so re-read the mode at once.
   useEffect(() => {
     if (screen !== 'round' || phase !== 'error') return
-    getHealth().then(setHealth, logError)
+    refreshHealth()
     const id = window.setTimeout(() => dispatch({ type: 'RETRY' }), ERROR_RETRY_MS)
     return () => {
       window.clearTimeout(id)
@@ -122,6 +121,17 @@ export function App() {
     }
   }, [overlay])
 
+  useEffect(() => {
+    if (overlay !== null || !(opener.current instanceof HTMLElement)) return
+    opener.current.focus()
+    opener.current = null
+  }, [overlay])
+
+  function toggleOverlay(which: Overlay) {
+    if (overlay === null) opener.current = document.activeElement
+    dispatch(overlay === which ? { type: 'CLOSE_OVERLAY' } : { type: 'OPEN_OVERLAY', which })
+  }
+
   async function send(text: string) {
     if (!round) return
     dispatch({ type: 'SEND' })
@@ -152,8 +162,7 @@ export function App() {
       if (!health) return
       setMode(health.mode === 'live' ? 'replay' : 'live').then(refreshHealth, logError)
     },
-    onToggleOverlay: (which) =>
-      dispatch(overlay === which ? { type: 'CLOSE_OVERLAY' } : { type: 'OPEN_OVERLAY', which }),
+    onToggleOverlay: toggleOverlay,
     onClose: () => dispatch({ type: 'CLOSE_OVERLAY' }),
   })
 
@@ -166,7 +175,8 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative grid h-dvh min-h-[768px] min-w-[1366px] grid-rows-[1fr_40px] overflow-hidden">
-        <motion.main key={screen} {...enter} className="min-h-0">
+        {/* An open overlay is modal: the screen and the rail behind it take no focus or clicks. */}
+        <motion.main key={screen} {...enter} inert={overlay !== null} className="min-h-0">
           {screen === 'attract' && <Attract records={records} onStart={() => dispatch({ type: 'START' })} />}
           {screen === 'consent' && (
             <Consent onChoose={(c) => dispatch({ type: 'CHOOSE_CONSENT', consent: c })} />
@@ -177,7 +187,7 @@ export function App() {
               gate={gate}
               onSend={send}
               onNext={() => dispatch({ type: 'NEXT' })}
-              onOpenEvidence={() => dispatch({ type: 'OPEN_OVERLAY', which: 'evidence' })}
+              onOpenEvidence={() => toggleOverlay('evidence')}
             />
           )}
           {screen === 'standing' && (
@@ -208,7 +218,11 @@ export function App() {
             )}
           </motion.div>
         )}
-        <Rail health={health} round={screen === 'round' || screen === 'standing' ? state.roundsPlayed : null} />
+        <Rail
+          health={health}
+          round={screen === 'round' || screen === 'standing' ? state.roundsPlayed : null}
+          inert={overlay !== null}
+        />
       </div>
     </MotionConfig>
   )

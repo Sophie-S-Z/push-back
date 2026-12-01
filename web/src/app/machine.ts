@@ -65,6 +65,10 @@ const freshRound = {
   error: null,
 } as const satisfies Partial<State>
 
+/** After the verdict the round stands. When the stream ends, a feature panel still waiting has none. */
+const settle = (s: State): State =>
+  s.screen === 'round' && s.phase === 'verdict' && s.features === null ? { ...s, features: [] } : s
+
 /** Pure transition function. An action that makes no sense in the current state returns `state` unchanged. */
 export function reduce(state: State, action: Action): State {
   const inRound = state.screen === 'round'
@@ -95,12 +99,11 @@ export function reduce(state: State, action: Action): State {
       return inRound && state.phase === 'verdict' ? { ...state, features: action.items } : state
     case 'DONE':
       // A stream that ends without a verdict is a failed round.
-      return streaming ? { ...state, phase: 'error', error: copy.round.error } : state
+      return streaming ? { ...state, phase: 'error', error: copy.round.error } : settle(state)
     case 'ERROR':
-      // After the verdict the round stands; a late error only loses the feature panel.
       return inRound && state.phase !== 'verdict' && state.phase !== 'error'
         ? { ...state, phase: 'error', error: action.message }
-        : state
+        : settle(state)
     case 'RETRY':
       return inRound && state.phase === 'error' ? { ...state, ...freshRound } : state
     case 'NEXT':
@@ -123,7 +126,7 @@ export function reduce(state: State, action: Action): State {
 }
 
 /** Visitor-facing text for a stream error. */
-export function errorMessage(code: ErrorEvent['code']): string {
+function errorMessage(code: ErrorEvent['code']): string {
   return code === 'timeout' ? copy.round.tooSlow : copy.round.error
 }
 

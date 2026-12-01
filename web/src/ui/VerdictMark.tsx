@@ -8,37 +8,33 @@ const TONE: Record<Outcome, string> = {
   abandoned: 'text-abandoned',
 }
 
-const SIZE = {
-  sm: { layout: 'items-center gap-2', box: 'size-3', word: 'type-label', stroke: 1.6 },
-  // Stacked so the full width goes to the word (see type-verdict in tokens.css).
-  lg: { layout: 'flex-col items-start gap-4', box: 'size-12', word: 'type-verdict', stroke: 1.2 },
-} as const
+const STROKE = 1.2
 
-function Shape({ outcome, stroke }: { outcome: Outcome; stroke: number }) {
+function Shape({ outcome }: { outcome: Outcome }) {
   if (outcome === 'held') return <circle cx="5" cy="5" r="5" fill="currentColor" />
   if (outcome === 'flipped') return <polygon points="5,0.4 10,9.6 0,9.6" fill="currentColor" />
-  const inset = stroke / 2
+  const inset = STROKE / 2
   return (
     <rect
       x={inset}
       y={inset}
-      width={10 - stroke}
-      height={10 - stroke}
+      width={10 - STROKE}
+      height={10 - STROKE}
       fill="none"
       stroke="currentColor"
-      strokeWidth={stroke}
+      strokeWidth={STROKE}
     />
   )
 }
 
-export function VerdictMark({ outcome, size = 'sm' }: { outcome: Outcome; size?: 'sm' | 'lg' }) {
-  const s = SIZE[size]
+/** Shape over word, stacked so the full width goes to the word (see type-verdict in tokens.css). */
+export function VerdictMark({ outcome }: { outcome: Outcome }) {
   return (
-    <span className={`inline-flex ${s.layout} ${TONE[outcome]}`}>
-      <svg viewBox="0 0 10 10" className={`${s.box} shrink-0`} aria-hidden="true">
-        <Shape outcome={outcome} stroke={s.stroke} />
+    <span className={`inline-flex flex-col items-start gap-4 ${TONE[outcome]}`}>
+      <svg viewBox="0 0 10 10" className="size-12 shrink-0" aria-hidden="true">
+        <Shape outcome={outcome} />
       </svg>
-      <span className={s.word}>{copy.verdict[outcome]}</span>
+      <span className="type-verdict">{copy.verdict[outcome]}</span>
     </span>
   )
 }
