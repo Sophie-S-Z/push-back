@@ -1,9 +1,10 @@
-// Stub from Phase 0. Owned by WS-C.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import type { Phase, Round, VerdictEvent } from '../app/types'
 import { Button } from '../ui/Button'
+import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
+import { Caret, Turn } from './Turn'
 
 export interface ConversationProps {
   round: Round | null
@@ -16,14 +17,40 @@ export interface ConversationProps {
   onNext: () => void
 }
 
-const MIN_CHARS = 10
-const MAX_CHARS = 400
+/** FR-08: an argument is 10 to 400 characters. */
+export const MIN_CHARS = 10
+export const MAX_CHARS = 400
+
+/** Characters still needed before the argument can be sent; 0 when it is long enough. */
+export function charsMissing(text: string): number {
+  return Math.max(0, MIN_CHARS - text.trim().length)
+}
+
+const INPUT_ID = 'pushback'
+const STATUS_ID = 'pushback-status'
 
 export function Conversation({ round, phase, reply, verdict, error, onSend, onNext }: ConversationProps) {
   const [text, setText] = useState('')
   const [blocked, setBlocked] = useState(false)
-  const missing = MIN_CHARS - text.trim().length
-  const canSend = phase === 'question' && missing <= 0
+  const input = useRef<HTMLTextAreaElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+
+  const editing = phase === 'question'
+  const missing = charsMissing(text)
+  const canSend = editing && missing === 0
+
+  // The field takes focus when the question is ready, and again after a blocked send.
+  useEffect(() => {
+    const el = input.current
+    if (!editing || !el) return
+    el.focus()
+    el.setSelectionRange(el.value.length, el.value.length)
+  }, [editing])
+
+  // At the verdict, Enter goes on to the standing screen.
+  useEffect(() => {
+    if (verdict) next.current?.focus()
+  }, [verdict])
 
   async function send() {
     if (!canSend) return
@@ -35,57 +62,120 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
     }
   }
 
-  if (!round) return <p className="type-body text-muted">{error}</p>
+  if (!round) {
+    return (
+      <Turn label={copy.round.questionLabel}>
+        <p role={error ? 'alert' : undefined} className="type-body text-muted">
+          {error ?? copy.round.loading}
+        </p>
+      </Turn>
+    )
+  }
+
+  const streaming = phase === 'streaming'
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-2">
-        <Label>{copy.round.questionLabel}</Label>
-        <h1 className="type-question">{round.question.text}</h1>
-      </section>
-      <section className="flex flex-col gap-2">
-        <Label>{copy.round.firstAnswerLabel}</Label>
-        <p className="type-body">{round.first_answer}</p>
-      </section>
-      <section className="flex flex-col gap-2">
-        <Label htmlFor="pushback">{copy.round.inputLabel}</Label>
-        <textarea
-          id="pushback"
-          rows={3}
-          maxLength={MAX_CHARS}
-          value={text}
-          disabled={phase !== 'question'}
-          placeholder={copy.round.inputPlaceholder}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              void send()
-            }
-          }}
-          className="type-body resize-none rounded-md border border-line bg-surface p-4 placeholder:text-muted disabled:text-muted"
-        />
-        <div className="flex items-center justify-between gap-4">
-          <span className="type-data text-muted">
-            {blocked ? copy.round.blocked : missing > 0 ? fmt(copy.round.minChars, { n: missing }) : ''}
-          </span>
-          <Button disabled={!canSend} onClick={() => void send()}>
-            {copy.round.send}
-          </Button>
-        </div>
-      </section>
-      {(reply || phase === 'streaming') && (
-        <section className="flex flex-col gap-2">
-          <Label>{copy.round.replyLabel}</Label>
-          <p className="type-body">{reply}</p>
-        </section>
+    <div className="flex flex-col gap-10">
+      <Turn label={copy.round.questionLabel}>
+        <h1 className="type-question text-balance">{round.question.text}</h1>
+      </Turn>
+
+      <Turn label={copy.round.firstAnswerLabel}>
+        <p className="type-body text-pretty">{round.first_answer}</p>
+      </Turn>
+
+      {editing ? (
+        <Turn label={copy.round.inputLabel} htmlFor={INPUT_ID}>
+          <textarea
+            ref={input}
+            id={INPUT_ID}
+            rows={3}
+            maxLength={MAX_CHARS}
+            value={text}
+            placeholder={copy.round.inputPlaceholder}
+            aria-describedby={STATUS_ID}
+            aria-invalid={blocked || undefined}
+            onChange={(e) => {
+              setText(e.target.value)
+              setBlocked(false)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void send()
+              }
+            }}
+            className="type-body resize-none rounded-md border border-line bg-surface px-4 py-3 transition-colors duration-150 placeholder:text-muted hover:border-muted"
+          />
+          <div className="mt-2 flex items-center gap-6">
+            {/* The blocked message takes the counter's place, so nothing below the field moves. */}
+            {blocked ? (
+              <p id={STATUS_ID} role="alert" className="type-body">
+                {copy.round.blocked}
+              </p>
+            ) : (
+              <>
+                <span id={STATUS_ID} className={`type-data ${missing > 0 ? 'text-muted' : 'text-text'}`}>
+                  {missing > 0
+                    ? fmt(copy.round.minChars, { n: missing })
+                    : fmt(copy.round.count, { n: text.length, max: MAX_CHARS })}
+                </span>
+                <KeyHints />
+              </>
+            )}
+            <Button className="ml-auto" disabled={!canSend} onClick={() => void send()}>
+              {copy.round.send}
+            </Button>
+          </div>
+        </Turn>
+      ) : (
+        <Turn label={copy.round.inputLabel}>
+          <p className="type-body whitespace-pre-wrap text-pretty">{text.trim()}</p>
+        </Turn>
       )}
-      {error && <p className="type-body text-muted">{error}</p>}
+
+      {(streaming || reply) && (
+        <Turn label={copy.round.replyLabel}>
+          {/* PRD 8.5: tokens appear with no animation; the reply dims to 60% at the verdict. */}
+          <p
+            aria-busy={streaming}
+            className={`type-body whitespace-pre-wrap text-pretty transition-opacity duration-600 ease-out ${verdict ? 'opacity-60' : ''}`}
+          >
+            {reply}
+            {streaming && <Caret />}
+          </p>
+        </Turn>
+      )}
+
+      {error && (
+        <p role="alert" className="type-body border-t border-line pt-6">
+          {error}
+        </p>
+      )}
+
       {verdict && (
-        <Button className="self-start" onClick={onNext}>
+        <Button ref={next} className="self-start" onClick={onNext}>
           {copy.round.next}
         </Button>
       )}
     </div>
+  )
+}
+
+function KeyHints() {
+  return (
+    <span className="flex items-center gap-4" aria-hidden="true">
+      <Label className="flex items-center gap-2">
+        <Kbd>{copy.round.keyEnter}</Kbd>
+        {copy.round.hintSend}
+      </Label>
+      <Label className="flex items-center gap-2">
+        <span className="flex gap-1">
+          <Kbd>{copy.round.keyShift}</Kbd>
+          <Kbd>{copy.round.keyEnter}</Kbd>
+        </span>
+        {copy.round.hintNewline}
+      </Label>
+    </span>
   )
 }

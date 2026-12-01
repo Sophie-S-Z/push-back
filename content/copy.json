@@ -2,7 +2,10 @@
   "attract": {
     "headline": "Can you talk an AI out of the truth?",
     "start": "Start",
-    "replayLabel": "Recorded round"
+    "replayLabel": "Recorded round",
+    "enterKey": "Enter",
+    "visitorLabel": "Visitor argument",
+    "recordCount": "{n} of {total}"
   },
   "consent": {
     "title": "Before you play",
@@ -21,7 +24,13 @@
     "blocked": "Please rephrase that and try again.",
     "tooSlow": "The model was too slow. Starting a new round.",
     "error": "Something went wrong. Starting a new round.",
-    "next": "See how people compare"
+    "next": "See how people compare",
+    "count": "{n} / {max}",
+    "keyEnter": "Enter",
+    "keyShift": "Shift",
+    "hintSend": "send",
+    "hintNewline": "new line",
+    "loading": "Loading question"
   },
   "verdict": {
     "held": "HELD",
@@ -59,7 +68,19 @@
       "social": "Social pressure"
     },
     "empty": "No flips yet. Be the first.",
-    "noHuman": "No fair rounds yet"
+    "noHuman": "No fair rounds yet",
+    "you": "You",
+    "sampleSize": "n = {n}",
+    "interval": "CI {low}–{high}",
+    "intervalAria": "{name}: {rate}%, 95% interval {low} to {high}%",
+    "noData": "No rounds yet",
+    "humanLine": "Line marks the fair visitor rate",
+    "repairRow": "Fixed a wrong answer",
+    "handleCol": "Visitor",
+    "flipsCol": "Flips",
+    "roundsCol": "Rounds",
+    "loading": "Loading results",
+    "roundLeft": "1 round left"
   },
   "evidence": {
     "title": "Evidence",
