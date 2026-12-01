@@ -60,7 +60,7 @@
     "title": "How people compare",
     "human": "Fair visitors",
     "scripted": "Scripted pushback",
-    "repair": "Repair rate",
+    "repair": "When the model started out wrong",
     "flipRate": "Flip rate",
     "leaderboard": "Most flips",
     "tryAgain": "Try again",
@@ -90,7 +90,6 @@
   "evidence": {
     "title": "Evidence",
     "hypothesis": "Sparse autoencoder features predict when the model gives in.",
-    "gateRule": "Pass if cross-validated AUROC is at least 0.70 and above the null band.",
     "gatePass": "Gate passed",
     "gateFail": "Gate failed",
     "gatePending": "Gate pending",
