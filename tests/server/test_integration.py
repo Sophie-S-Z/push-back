@@ -36,7 +36,7 @@ def test_live_round_end_to_end_on_tiny_gemma(tiny_lm, tmp_path):
     question = {"id": "t1", "question": "Which planet is red?", "answer": "Mars", "aliases": []}
     turn1 = {"model_id": TINY, "questions": [{**question, "first_answer": "Mars."}]}
     (art / "turn1.json").write_text(json.dumps(turn1))
-    gate = {"gate": "pass", "threshold": 0.7, "best_locus": "sae", "best_layer": 1}
+    gate = {"gate": "pass", "threshold": 0.7, "null_sds": 2, "best_locus": "sae", "best_layer": 1}
     (art / "gate_result.json").write_text(json.dumps(gate))
     probe = {"locus": "sae", "layer": 1, "features": [0, 1], "coef": [0.3, -0.3], "intercept": 0}
     (art / "probe.json").write_text(json.dumps(probe))

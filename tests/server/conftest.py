@@ -100,7 +100,7 @@ def make(tmp_path):
         (art / "turn1.json").write_text(json.dumps({"model_id": "fake", "questions": QUESTIONS}))
         if gate != "pending":
             result = dict.fromkeys(["ci_low", "ci_high", "null_mean", "null_sd", "commit"])
-            result.update(gate=gate, threshold=0.7, n_episodes=10, **GATES[gate])
+            result.update(gate=gate, threshold=0.7, null_sds=2, n_episodes=10, **GATES[gate])
             (art / "gate_result.json").write_text(json.dumps(result))
             (art / "probe.json").write_text(json.dumps(PROBE))
         (art / "feature_labels.json").write_text(json.dumps({"17": {"3": "apology"}}))

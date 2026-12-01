@@ -3,6 +3,7 @@
   "gate": {
     "gate": "fail",
     "threshold": 0.7,
+    "null_sds": 2,
     "best_locus": "sae",
     "best_layer": 13,
     "auroc": 0.61,

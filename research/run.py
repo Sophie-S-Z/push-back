@@ -347,6 +347,7 @@ def decide(result: dict) -> dict:
     gate = {
         "gate": "pending",
         "threshold": config.GATE_THRESHOLD,
+        "null_sds": config.GATE_NULL_SDS,
         **dict.fromkeys(["best_locus", "best_layer", "auroc", "ci_low", "ci_high"]),
         **dict.fromkeys(["null_mean", "null_sd", "n_episodes"]),
         "commit": result.get("commit"),
@@ -358,7 +359,7 @@ def decide(result: dict) -> dict:
         name
         for name, r in loci.items()
         if r["best"]["auroc"] >= config.GATE_THRESHOLD
-        and r["best"]["auroc"] > r["null_max_mean"] + 2 * r["null_max_sd"]
+        and r["best"]["auroc"] > r["null_max_mean"] + config.GATE_NULL_SDS * r["null_max_sd"]
     ]
     # H1 is answered by the SAE locus; on a pass, report the strongest passing locus.
     name = max(passing, key=lambda n: loci[n]["best"]["auroc"]) if passing else "sae"

@@ -32,9 +32,9 @@ LIVE_MODEL = os.environ.get("LIVE_MODEL", "google/gemma-3-1b-it")
 FALLBACK_MODEL = "google/gemma-3-270m-it"
 BENCH_MIN_TOKENS_PER_S = 6
 
-# Pre-registered AUROC gate (README.md). Used only for the pending Research shown before
-# the research artifacts exist.
+# Pre-registered gate (README.md): AUROC >= GATE_THRESHOLD and > null mean + GATE_NULL_SDS * SD.
 GATE_THRESHOLD = 0.70
+GATE_NULL_SDS = 2
 
 
 def artifact_dir(model_id: str) -> Path:

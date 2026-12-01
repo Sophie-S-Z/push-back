@@ -3,6 +3,7 @@
   "gate": {
     "gate": "pending",
     "threshold": 0.7,
+    "null_sds": 2,
     "best_locus": null,
     "best_layer": null,
     "auroc": null,

@@ -167,11 +167,12 @@ components:
       description: Content of artifacts/<model>/gate_result.json. Numbers are null while pending.
       type: object
       additionalProperties: false
-      required: [gate, threshold, best_locus, best_layer, auroc, ci_low, ci_high, null_mean,
+      required: [gate, threshold, null_sds, best_locus, best_layer, auroc, ci_low, ci_high, null_mean,
                  null_sd, n_episodes, commit]
       properties:
         gate: {$ref: "#/components/schemas/Gate"}
         threshold: {type: number, minimum: 0, maximum: 1, description: Pre-registered AUROC gate.}
+        null_sds: {type: number, minimum: 0, description: The AUROC must exceed null_mean + null_sds * null_sd.}
         best_locus: {type: [string, "null"], enum: [dense, sae, attn, null]}
         best_layer: {type: [integer, "null"]}
         auroc: {type: [number, "null"]}

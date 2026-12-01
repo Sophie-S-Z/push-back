@@ -58,6 +58,8 @@ export interface GateResult {
   gate: Gate
   /** Pre-registered AUROC gate, read from the artifact. */
   threshold: number
+  /** The AUROC must exceed null_mean + null_sds * null_sd. */
+  null_sds: number
   best_locus: 'dense' | 'sae' | 'attn' | null
   best_layer: number | null
   auroc: number | null

@@ -28,6 +28,7 @@ GATE_FIELDS = ("best_locus", "best_layer", "auroc", "ci_low", "ci_high", "null_m
 PENDING_GATE = {
     "gate": "pending",
     "threshold": config.GATE_THRESHOLD,
+    "null_sds": config.GATE_NULL_SDS,
     **dict.fromkeys((*GATE_FIELDS, "n_episodes", "commit")),
 }
 
