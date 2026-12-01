@@ -68,6 +68,10 @@ make serve            # the real game (needs model files, see below)
 Model weights: accept the Gemma license on Hugging Face, then `uv run hf auth login` once. After
 the first download the game runs with the network off.
 
+Rounds are stored in `~/.push-back/pushback.sqlite3`, outside the repository because OneDrive can
+lock a SQLite file it syncs. Set `PUSHBACK_DB` to use another file. Delete or rename that file
+before the fair, so rehearsal rounds do not count.
+
 ## Repository
 
 | Path | Content |

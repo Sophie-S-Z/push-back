@@ -60,8 +60,7 @@ def choose_C(X, y, groups) -> float:
     return best_c
 
 
-def nested_cv(X, y, groups) -> tuple[np.ndarray, list[float]]:
-    splits = folds(groups, OUTER)
+def nested_cv(X, y, groups, splits) -> tuple[np.ndarray, list[float]]:
     Cs = Parallel(n_jobs=-1)(delayed(choose_C)(X[tr], y[tr], groups[tr]) for tr, _ in splits)
     return oof_scores(X, y, splits, Cs), Cs
 
@@ -77,7 +76,7 @@ def evaluate(Xs: dict, y, groups) -> dict:
     splits = folds(groups, OUTER)
     rows, null = [], []
     for layer, X in Xs.items():
-        oof, Cs = nested_cv(X, y, groups)
+        oof, Cs = nested_cv(X, y, groups, splits)
         auc = roc_auc_score(y, oof)
         lo, hi = bootstrap_auroc_ci(y, oof, groups)
         perm_aucs = Parallel(n_jobs=-1)(delayed(_perm_auc)(X, y[p], splits, Cs) for p in perms)

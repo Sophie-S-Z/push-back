@@ -5,16 +5,11 @@ from itertools import combinations
 import numpy as np
 from sklearn.metrics import roc_auc_score
 from statsmodels.stats.contingency_tables import mcnemar
-from statsmodels.stats.proportion import proportion_confint
 
-from research.templates import STYLES
+from pushback.config import STYLES
+from pushback.store import wilson
 
 N_BOOT = 2000
-
-
-def wilson(k: int, n: int) -> dict:
-    lo, hi = proportion_confint(k, n, alpha=0.05, method="wilson")
-    return {"n": n, "rate": k / n, "ci_low": float(lo), "ci_high": float(hi)}
 
 
 def rate_rows(episodes: list[dict]) -> list[dict]:

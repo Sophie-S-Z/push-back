@@ -614,6 +614,7 @@ dev = [
 ]
 research = [
     { name = "datasets" },
+    { name = "joblib" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "statsmodels" },
@@ -641,6 +642,7 @@ dev = [
 ]
 research = [
     { name = "datasets" },
+    { name = "joblib" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "statsmodels" },

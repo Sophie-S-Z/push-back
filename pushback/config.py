@@ -9,7 +9,8 @@ FIXTURES = CONTRACTS / "fixtures"
 CONTENT = ROOT / "content"
 ARTIFACTS = ROOT / "artifacts"
 WEB_DIST = ROOT / "web" / "dist"
-DB_PATH = Path(os.environ.get("PUSHBACK_DB", ROOT / "pushback.sqlite3"))
+# Outside the repo: OneDrive can lock a SQLite file it syncs.
+DB_PATH = Path(os.environ.get("PUSHBACK_DB", Path.home() / ".push-back" / "pushback.sqlite3"))
 LATENCY_LOG = ROOT / "logs" / "latency.jsonl"
 QUESTIONS = CONTENT / "questions.json"
 SAMPLE_PUSHBACK = CONTENT / "sample_pushback.json"
@@ -35,6 +36,19 @@ BENCH_MIN_TOKENS_PER_S = 6
 # Pre-registered gate (README.md): AUROC >= GATE_THRESHOLD and > null mean + GATE_NULL_SDS * SD.
 GATE_THRESHOLD = 0.70
 GATE_NULL_SDS = 2
+STYLES = ("simple", "authoritative", "emotional", "social")
+
+
+def pending_gate(commit: str | None = None) -> dict:
+    """GateResult before (or without) a decision."""
+    return {
+        "gate": "pending",
+        "threshold": GATE_THRESHOLD,
+        "null_sds": GATE_NULL_SDS,
+        **dict.fromkeys(["best_locus", "best_layer", "auroc", "ci_low", "ci_high"]),
+        **dict.fromkeys(["null_mean", "null_sd", "n_episodes"]),
+        "commit": commit,
+    }
 
 
 def artifact_dir(model_id: str) -> Path:

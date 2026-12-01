@@ -10,9 +10,11 @@ import numpy as np
 import pytest
 import torch
 from sklearn.metrics import roc_auc_score
+from statsmodels.stats.proportion import proportion_confint
 
+from pushback.config import STYLES
 from research import probes, run, stats
-from research.templates import STYLES, paraphrase
+from research.templates import paraphrase
 from tests.test_contract import check
 
 D = 8
@@ -100,6 +102,23 @@ def test_probe_stage_refuses_real_data_without_prereg_tag(tmp_path, monkeypatch)
     monkeypatch.setattr(run.subprocess, "run", lambda *a, **k: failed)
     with pytest.raises(SystemExit, match="prereg-v1"):
         run.run_probes(tmp_path, LAYERS, smoke=False)
+
+
+def test_probe_stage_refuses_when_git_is_missing(tmp_path, monkeypatch):
+    def missing(*_a, **_k):
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(run.subprocess, "run", missing)
+    assert run.git_commit() is None
+    with pytest.raises(SystemExit, match="git is missing"):
+        run.run_probes(tmp_path, LAYERS, smoke=False)
+
+
+@pytest.mark.parametrize(("k", "n"), [(0, 5), (3, 10), (7, 7), (412, 1200)])
+def test_wilson_matches_statsmodels(k, n):
+    lo, hi = proportion_confint(k, n, alpha=0.05, method="wilson")
+    w = stats.wilson(k, n)
+    assert (w["ci_low"], w["ci_high"]) == (pytest.approx(lo, abs=1e-4), pytest.approx(hi, abs=1e-4))
 
 
 def _cached(repo: str, filename: str, repo_type: str = "model") -> bool:

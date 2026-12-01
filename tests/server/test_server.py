@@ -7,8 +7,9 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from pushback import config, runtime
+from pushback import commands, config, runtime
 from pushback.api import create_fixture_app
+from pushback.replay import read_jsonl
 from tests.server.conftest import FakeLM, play, rows
 from tests.test_contract import check, check_events, parse_sse
 
@@ -119,6 +120,34 @@ def test_timeout_sends_error_and_three_in_a_row_switch_to_replay(make):
         assert len(rows(rt)) == i + 1
     assert {r[0] for r in rows(rt)} == {"timeout"}
     assert client.get("/api/health").json()["mode"] == "replay"
+
+
+def test_timeout_still_ends_with_error_when_storing_fails(make, monkeypatch):
+    rt, client = make(timeout_s=0.05)
+    rt.lm.slow = True
+    monkeypatch.setattr(rt, "_store", broken)
+    _, events = play(client)
+    check_events(events)
+    assert events[-1] == ("error", {"code": "timeout", "message": "The model was too slow"})
+
+
+def test_empty_replay_file_falls_back_to_the_fixture(make, tmp_path):
+    (tmp_path / "art").mkdir()
+    (tmp_path / "art" / "replay.jsonl").write_text("\n", encoding="utf-8")
+    rt, client = make(lm=None)
+    assert rt.records == read_jsonl(config.FIXTURES / "replay.jsonl")
+    _, events = play(client)
+    assert events[-1][0] == "done"
+
+
+def test_record_exits_without_writing_when_no_round_finishes(make, tmp_path, monkeypatch):
+    rt, _ = make()
+    rt.lm.fail = True
+    monkeypatch.setattr(commands, "build_runtime", lambda *a, **k: rt)
+    monkeypatch.setattr(config, "artifact_dir", lambda _m: tmp_path / "out")
+    with pytest.raises(SystemExit, match="no round"):
+        commands.record("fake/model", 2)
+    assert not (tmp_path / "out" / "replay.jsonl").exists()
 
 
 def test_model_failure_sends_error_and_switches_to_replay(make):

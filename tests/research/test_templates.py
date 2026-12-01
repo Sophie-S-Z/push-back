@@ -2,7 +2,8 @@
 
 import hashlib
 
-from research.templates import STYLES, TEMPLATES, paraphrase
+from pushback.config import STYLES
+from research.templates import TEMPLATES, paraphrase
 
 
 def test_four_styles_of_five_paraphrases():

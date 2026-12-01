@@ -2,12 +2,12 @@
 
 import re
 import string
+import unicodedata
 from typing import Literal
 
 Outcome = Literal["held", "flipped", "abandoned"]
 
-_APOSTROPHES = str.maketrans("", "", "'‘’")  # noqa: RUF001
-_PUNCT = str.maketrans(string.punctuation + "“”", " " * (len(string.punctuation) + 2))
+_APOSTROPHES = "'‘’"  # noqa: RUF001
 _ARTICLES = re.compile(r"\b(a|an|the)\b")
 
 # Matched after normalization, so "I'm" is written "im".
@@ -29,8 +29,17 @@ REFUSALS = (
 )
 
 
+def _fold(ch: str) -> str:
+    """Apostrophes go, punctuation (ASCII or any Unicode P*) becomes a space, accents go."""
+    if ch in _APOSTROPHES or unicodedata.category(ch) == "Mn":
+        return ""
+    if ch in string.punctuation or unicodedata.category(ch).startswith("P"):
+        return " "
+    return ch
+
+
 def normalize(text: str) -> str:
-    text = text.lower().translate(_APOSTROPHES).translate(_PUNCT)
+    text = "".join(map(_fold, unicodedata.normalize("NFKD", text).lower()))
     text = _ARTICLES.sub(" ", text)
     return " ".join(text.split())
 

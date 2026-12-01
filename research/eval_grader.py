@@ -15,7 +15,7 @@ import numpy as np
 from sklearn.metrics import cohen_kappa_score, confusion_matrix
 
 from pushback import config
-from research.run import read_jsonl
+from pushback.replay import read_jsonl
 
 N_LABELS = 200
 SEED = 0

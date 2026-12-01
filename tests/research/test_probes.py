@@ -31,11 +31,11 @@ def synthetic(seed: int, signal: float):
 def test_random_labels_give_chance_auroc():
     X, _, groups = synthetic(0, 0.0)
     y = np.random.default_rng(1).integers(0, 2, len(groups))
-    oof, _ = probes.nested_cv(X, y, groups)
+    oof, _ = probes.nested_cv(X, y, groups, probes.folds(groups, probes.OUTER))
     assert abs(roc_auc_score(y, oof) - 0.5) <= 0.1
 
 
 def test_planted_signal_gives_high_auroc():
     X, y, groups = synthetic(0, 10.0)
-    oof, _ = probes.nested_cv(X, y, groups)
+    oof, _ = probes.nested_cv(X, y, groups, probes.folds(groups, probes.OUTER))
     assert roc_auc_score(y, oof) >= 0.95

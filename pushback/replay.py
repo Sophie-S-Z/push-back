@@ -9,13 +9,17 @@ from pathlib import Path
 from pushback import config
 
 
-def load_records(art_dir: Path) -> list[dict]:
-    """`artifacts/<model>/replay.jsonl`, else the contract fixture."""
-    path = art_dir / "replay.jsonl"
+def read_jsonl(path: Path) -> list[dict]:
+    """One JSON object per non-blank line; [] when the file does not exist."""
     if not path.exists():
-        path = config.FIXTURES / "replay.jsonl"
+        return []
     lines = path.read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
+
+
+def load_records(art_dir: Path) -> list[dict]:
+    """`artifacts/<model>/replay.jsonl`, else (missing or empty) the contract fixture."""
+    return read_jsonl(art_dir / "replay.jsonl") or read_jsonl(config.FIXTURES / "replay.jsonl")
 
 
 class Stream:
