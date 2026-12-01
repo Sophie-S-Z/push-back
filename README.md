@@ -18,6 +18,8 @@ the evaluation is cross-validated by question. Push Back asks whether a sparse b
 do Gemma Scope 2 SAE features on Gemma 3 predict, before the second answer is written, whether the
 model will flip?
 
+Close work and a dated novelty search are in [docs/related_work.md](docs/related_work.md).
+
 ## Pre-registered gate
 
 This section is frozen at git tag `prereg-v1`, which precedes every probe run on real data (PRD M8).
