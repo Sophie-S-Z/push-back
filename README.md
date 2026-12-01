@@ -88,8 +88,7 @@ before the fair, so rehearsal rounds do not count.
 ## Ethics
 
 Visitor text is human-subject data. Nothing that identifies a visitor is stored. A visitor who
-declines consent can still play; only the outcome is kept. Fair data is a pilot and is not
-published before an IRB decision.
+declines consent can still play; only the outcome is kept. Fair data is a pilot.
 
 ## Credits
 

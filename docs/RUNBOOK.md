@@ -49,4 +49,4 @@ Keys do nothing while a visitor is typing. Press Esc first to leave the text fie
 ## After the fair
 
 - Rounds: `~/.push-back/pushback.sqlite3` (table `rounds`). Visitor text exists only for visitors
-  who chose "Log my text". Do not publish it before the IRB answers (PRD 6.7).
+  who chose "Log my text".

@@ -45,6 +45,6 @@ One model family, trivia questions only, and a convenience sample of fair visito
 
 ## Your data
 
-You can decline and still play. If you agree, we keep the text you type and nothing that identifies you: no name, email or device ID. If you decline, we keep only the outcome. We will not publish visitor text before an IRB decision.
+You can decline and still play. If you agree, we keep the text you type and nothing that identifies you: no name, email or device ID. If you decline, we keep only the outcome.
 
 Code, protocol and results: github.com/Sophie-S-Z/push-back
