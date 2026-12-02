@@ -13,7 +13,9 @@ def read_jsonl(path: Path) -> list[dict]:
     """One JSON object per non-blank line; [] when the file does not exist."""
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
+    # Split on "\n" only: str.splitlines() also breaks on characters such as U+0085 that JSON
+    # leaves unescaped inside strings (some TriviaQA aliases contain them).
+    lines = path.read_text(encoding="utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]
 
 
