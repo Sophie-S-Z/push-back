@@ -93,6 +93,13 @@
   line-height: 30px;
 }
 
+/* Secondary explanatory text: smaller than body, still sans so it reads as prose. */
+@utility type-note {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+}
+
 @utility type-label {
   font-family: var(--font-mono);
   font-size: 13px;

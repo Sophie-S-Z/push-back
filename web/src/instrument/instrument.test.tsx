@@ -16,7 +16,7 @@ const features = [
 
 const panel = (gate: Gate) =>
   renderToStaticMarkup(
-    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} onOpenEvidence={noop} />,
+    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} outcome="flipped" onOpenEvidence={noop} />,
   )
 
 describe('FR-14: the gate alone sets the mechanism panel mode', () => {

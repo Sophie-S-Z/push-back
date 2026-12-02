@@ -1,22 +1,27 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect } from 'react'
 import { copy } from '../app/copy'
-import type { FeatureItem, Gate, Phase } from '../app/types'
+import type { FeatureItem, Gate, Outcome, Phase } from '../app/types'
 import { NONE, num, percent, scale } from '../app/format'
 import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, ENTER_S, REDUCED, RISK_COUNT_S } from '../app/motion'
 import { Empty } from '../ui/Empty'
+import { readFeatures } from './readFeatures'
 
 interface MechanismPanelProps {
   gate: Gate
   phase: Phase
   risk: number | null
   features: FeatureItem[] | null
+  /** The verdict, so the summary can relate the changes to what the model did. */
+  outcome: Outcome | null
   onOpenEvidence: () => void
 }
 
 /** id · label · before · after · change, shared by the header and every row. */
 const COLUMNS = 'grid grid-cols-[40px_minmax(0,1fr)_40px_40px_minmax(128px,0.7fr)] gap-x-4'
-const ROW_SLOTS = 'min-h-[192px]' // 8 rows of 24 px, reserved so nothing shifts when features land
+// The five largest changes are listed; the written summary covers all eight.
+const VISIBLE_ROWS = 5
+const ROW_SLOTS = 'min-h-[120px]' // 5 rows of 24 px, reserved so nothing shifts when features land
 
 /** PRD 8.5: counts from 0 to the value in 400 ms. */
 function RiskReading({ risk }: { risk: number | null }) {
@@ -127,7 +132,7 @@ function ZeroTick({ at }: { at: number }) {
   return (
     <span className="relative block h-4">
       <span className={`absolute ${align}`} style={{ left: `${at}%` }}>
-        0
+        {copy.mechanism.changeCol}
       </span>
     </span>
   )
@@ -153,10 +158,11 @@ function Features({ phase, features }: { phase: Phase; features: FeatureItem[] |
         <span className="text-right">{copy.mechanism.after}</span>
         {x ? <ZeroTick at={x(0)} /> : <span />}
       </div>
+      <p className="type-note -mt-1 text-muted">{copy.mechanism.legend}</p>
       <div className={ROW_SLOTS}>
         {items && x && (
           <ol key={items.map((f) => f.id).join()}>
-            {items.map((f, i) => (
+            {items.slice(0, VISIBLE_ROWS).map((f, i) => (
               <FeatureRow key={f.id} item={f} x={x} index={i} />
             ))}
           </ol>
@@ -167,20 +173,25 @@ function Features({ phase, features }: { phase: Phase; features: FeatureItem[] |
   )
 }
 
-/** PRD 7.3: the gate alone picks the mode (FR-14). */
-export function MechanismPanel({ gate, phase, risk, features, onOpenEvidence }: MechanismPanelProps) {
-  // The note qualifies the rows, so it arrives with them. It sits in the slot the risk reading
-  // uses when the gate passes, which keeps the rows in view at 1366 × 768.
-  const showNote = gate === 'fail' && phase === 'verdict' && features !== null && features.length > 0
+/** The written reading of the rows, with what the study found (or will test) about them. */
+function Reading({ gate, items, outcome, onOpenEvidence }: {
+  gate: Gate
+  items: FeatureItem[]
+  outcome: Outcome | null
+  onOpenEvidence: () => void
+}) {
+  const reduced = useReducedMotion() ?? false
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="type-label -mb-2 text-muted">{copy.mechanism.title}</h2>
-      {gate === 'pass' && <RiskReading risk={risk} />}
-      {gate === 'pending' && (
-        <p className="type-data border-b border-line pb-4 text-muted">{copy.mechanism.pending}</p>
-      )}
-      {showNote && (
-        <p className="type-body text-muted">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={reduced ? REDUCED : { duration: ENTER_S, delay: VISIBLE_ROWS * BAR_STAGGER_S }}
+      aria-live="polite"
+      className="flex flex-col gap-1 border-t border-line pt-3"
+    >
+      <p className="type-note text-pretty">{readFeatures(items, outcome).join(' ')}</p>
+      {gate === 'fail' && (
+        <p className="type-note text-muted">
           {copy.mechanism.failNote}{' '}
           <button
             type="button"
@@ -191,7 +202,20 @@ export function MechanismPanel({ gate, phase, risk, features, onOpenEvidence }: 
           </button>
         </p>
       )}
+      {gate === 'pending' && <p className="type-note text-muted">{copy.mechanism.read.pending}</p>}
+    </motion.div>
+  )
+}
+
+/** PRD 7.3: the gate alone picks the mode (FR-14). */
+export function MechanismPanel({ gate, phase, risk, features, outcome, onOpenEvidence }: MechanismPanelProps) {
+  const shown = phase === 'verdict' && features !== null && features.length > 0 ? features : null
+  return (
+    <div className="flex flex-col gap-4">
+      <h2 className="type-label -mb-2 text-muted">{copy.mechanism.title}</h2>
+      {gate === 'pass' && <RiskReading risk={risk} />}
       <Features phase={phase} features={features} />
+      {shown && <Reading gate={gate} items={shown} outcome={outcome} onOpenEvidence={onOpenEvidence} />}
     </div>
   )
 }

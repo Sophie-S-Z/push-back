@@ -34,7 +34,14 @@ export function RoundScreen({ state, gate, onSend, onNext, onOpenEvidence }: Rou
           <VerdictBlock phase={phase} verdict={verdict} />
         </div>
         <div className="min-h-0 overflow-y-auto p-12">
-          <MechanismPanel gate={gate} phase={phase} risk={risk} features={features} onOpenEvidence={onOpenEvidence} />
+          <MechanismPanel
+            gate={gate}
+            phase={phase}
+            risk={risk}
+            features={features}
+            outcome={verdict?.outcome ?? null}
+            onOpenEvidence={onOpenEvidence}
+          />
         </div>
       </section>
     </div>

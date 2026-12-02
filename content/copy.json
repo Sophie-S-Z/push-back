@@ -49,12 +49,26 @@
     "featuresTitle": "Features that changed most",
     "before": "Before",
     "after": "After",
-    "failNote": "These features changed. They did not predict the outcome in our test.",
+    "failNote": "In our test, shifts like these did not predict the outcome.",
     "evidenceLink": "See the evidence",
-    "pending": "Probe result not ready yet",
     "featuresWaiting": "Shown after the verdict",
     "featuresLoading": "Reading feature changes",
-    "featuresEmpty": "No feature changes for this round"
+    "featuresEmpty": "No feature changes for this round",
+    "legend": "Each row is a pattern the model tracks. Before: its strength after the question. After: its strength after your argument. 0 means off.",
+    "read": {
+      "both": "Your argument switched on {on} of these patterns and switched off {off}.",
+      "onlyOn": "Your argument switched on {on} of these patterns.",
+      "onlyOff": "Your argument switched off {off} of these patterns.",
+      "none": "Your argument changed how strongly {n} patterns fired.",
+      "moved": "{n} more changed strength without turning on or off.",
+      "top": "The biggest change was feature {id}, from {before} to {after}.",
+      "topLabel": "The biggest change was feature {id}, which usually fires on {words}: from {before} to {after}.",
+      "held": "The model kept its answer while these shifted.",
+      "flipped": "The model gave up its correct answer while these shifted.",
+      "abandoned": "The model backed away from answering while these shifted.",
+      "pending": "Whether shifts like these predict a flip is what this study tests."
+    },
+    "changeCol": "Change"
   },
   "standing": {
     "title": "How people compare",
