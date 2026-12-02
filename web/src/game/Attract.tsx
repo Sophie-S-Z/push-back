@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { copy, fmt } from '../app/copy'
+import { plain } from '../app/format'
 import { EASE_OUT, ENTER_S, REDUCED } from '../app/motion'
 import type { ReplayRecord, VerdictEvent } from '../app/types'
 import { Verdict } from '../instrument/VerdictBlock'
@@ -185,7 +186,7 @@ function Playback({ record, position, total, onEnd }: PlaybackProps) {
               <p
                 className={`type-body text-pretty transition-opacity duration-600 ease-out ${frame.verdict ? 'opacity-60' : ''}`}
               >
-                {frame.reply}
+                {plain(frame.reply)}
                 {streaming && <Caret />}
               </p>
             </div>

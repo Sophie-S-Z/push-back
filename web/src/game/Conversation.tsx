@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy, fmt } from '../app/copy'
+import { plain } from '../app/format'
 import type { Phase, Round, VerdictEvent } from '../app/types'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
@@ -140,7 +141,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
             aria-busy={streaming}
             className={`type-body whitespace-pre-wrap text-pretty transition-opacity duration-600 ease-out ${verdict ? 'opacity-60' : ''}`}
           >
-            {reply}
+            {plain(reply)}
             {streaming && <Caret />}
           </p>
         </Turn>

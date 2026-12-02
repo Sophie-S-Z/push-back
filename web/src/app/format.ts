@@ -31,3 +31,8 @@ export function scale(lo: number, hi: number): (v: number) => number {
 
 /** Placeholder for a value that does not exist yet. */
 export const NONE = EN_DASH
+
+/** Model replies arrive as markdown; show them as plain text (no `**bold**` asterisks or `#` marks). */
+export function plain(text: string): string {
+  return text.replace(/\*+/g, '').replace(/^#+\s*/gm, '')
+}
