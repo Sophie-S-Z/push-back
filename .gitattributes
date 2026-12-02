@@ -2,3 +2,4 @@
 *.woff2 binary
 *.npz binary
 *.safetensors binary
+*.cmd text eol=crlf

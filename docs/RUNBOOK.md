@@ -1,7 +1,17 @@
 # Fair-day runbook
 
 Columbia Undergraduate Data Science and AI Research Fair, Thursday December 10, 2026,
-5:00 to 7:30 PM, Carleton Commons. All commands run in PowerShell from the repository folder:
+5:00 to 7:30 PM, Carleton Commons.
+
+**To start the game:** double-click **Push Back** on the desktop (or `start-push-back.cmd` in
+the repository). It builds the interface, starts the model server offline in a minimized window,
+waits until it answers, and opens http://127.0.0.1:8000 full screen in Edge. Press F11 to leave
+full screen. Close the minimized "Push Back server" window to stop.
+
+The public link https://sophie-s-z.github.io/push-back-demo/ plays recorded rounds only. Use it
+for the application form and for anyone who asks after the fair, not at the table.
+
+Other commands run in PowerShell from the repository folder:
 
 ```powershell
 cd C:\Users\Sophi\OneDrive\Desktop\Projects\push-back
@@ -22,7 +32,7 @@ cd C:\Users\Sophi\OneDrive\Desktop\Projects\push-back
 
 1. Turn Wi-Fi off.
 2. Delete or rename `~/.push-back/pushback.sqlite3` afterwards, so rehearsal rounds do not count.
-3. `make serve`, then open http://127.0.0.1:8000 in Edge or Chrome and press F11 for full screen.
+3. Double-click **Push Back** on the desktop. Play rounds for the full 2.5 hours.
 4. Watch `logs/latency.jsonl`: time to first token ≤ 4 s and time to verdict ≤ 25 s (M4, M5).
 
 ## At the table
