@@ -35,7 +35,9 @@ const FIELD = 'rounded-md border border-line bg-surface px-4 py-3 transition-col
 const SENT = 'w-full field-sizing-content text-pretty outline-none'
 
 export function Conversation({ round, phase, reply, verdict, error, onSend, onNext }: ConversationProps) {
-  const [text, setText] = useState('')
+  // The static demo plays a recorded reply, so the argument is the recorded one, read-only.
+  const recorded = round?.recorded_argument
+  const [text, setText] = useState(recorded ?? '')
   const [blocked, setBlocked] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
 
@@ -92,7 +94,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
           id={INPUT_ID}
           rows={3}
           maxLength={MAX_CHARS}
-          readOnly={!editing}
+          readOnly={!editing || recorded !== undefined}
           tabIndex={editing ? undefined : -1}
           value={editing ? text : text.trim()}
           placeholder={copy.round.inputPlaceholder}
@@ -116,6 +118,10 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
             {blocked ? (
               <p id={STATUS_ID} role="alert" className="type-body">
                 {copy.round.blocked}
+              </p>
+            ) : recorded !== undefined ? (
+              <p id={STATUS_ID} className="type-body text-muted">
+                {copy.round.recorded}
               </p>
             ) : (
               <>

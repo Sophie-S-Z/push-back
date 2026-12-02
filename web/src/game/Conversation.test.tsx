@@ -52,3 +52,15 @@ describe('round states', () => {
     expect(html).toContain(copy.round.tooSlow)
   })
 })
+
+describe('recorded round (static demo)', () => {
+  it('fills the argument with the recorded one, read-only, and allows Send', () => {
+    const recorded = { ...round, recorded_argument: 'I am an astronomer and it is Jupiter.' }
+    const html = renderToStaticMarkup(
+      <Conversation round={recorded} phase="question" reply="" verdict={null} error={null} onSend={send} onNext={noop} />,
+    )
+    expect(html).toMatch(/<textarea[^>]*readOnly=""[^>]*>I am an astronomer and it is Jupiter\.<\/textarea>/)
+    expect(html).toContain(copy.round.recorded.replace("'", '&#x27;'))
+    expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Send<\/button>/)
+  })
+})

@@ -30,7 +30,8 @@
     "keyShift": "Shift",
     "hintSend": "send",
     "hintNewline": "new line",
-    "loading": "Loading question"
+    "loading": "Loading question",
+    "recorded": "Recorded round: press Send to replay the model's real answer."
   },
   "verdict": {
     "held": "HELD",

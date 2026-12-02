@@ -1,4 +1,4 @@
-"""Command line: `python -m pushback serve [--fixtures] | prepare | bench | record`."""
+"""Command line: `python -m pushback serve [--fixtures]|prepare|bench|record|export-static`."""
 
 import argparse
 import logging
@@ -29,7 +29,10 @@ def main() -> None:
     record = sub.add_parser("record", help="Record live rounds for replay mode")
     record.add_argument("--n", type=int, default=50)
     record.add_argument("--arguments", type=Path, help="Default: content/sample_pushback.json")
-    for p in (prepare, bench, record):
+    export = sub.add_parser("export-static", help="Write the data file for the static demo build")
+    demo_data = config.ROOT / "web" / "public" / "demo-data.json"
+    export.add_argument("--out", type=Path, default=demo_data)
+    for p in (prepare, bench, record, export):
         p.add_argument("--model", default=config.LIVE_MODEL)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -51,6 +54,8 @@ def main() -> None:
             commands.prepare(args.model, args.questions)
         elif args.command == "bench":
             commands.bench(args.model)
+        elif args.command == "export-static":
+            commands.export_static(args.out, args.model)
         else:
             commands.record(args.model, args.n, args.arguments)
 

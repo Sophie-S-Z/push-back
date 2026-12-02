@@ -28,6 +28,8 @@ export interface Round {
   handle: string
   question: Question
   first_answer: string
+  /** Frontend only, not in the contract: the static demo's recorded argument for this round. */
+  recorded_argument?: string
 }
 
 export interface Rate {

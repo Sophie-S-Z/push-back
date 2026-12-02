@@ -1,4 +1,4 @@
-"""Offline commands: `prepare`, `bench`, `record`. Each loads the real model."""
+"""Offline commands: `prepare`, `bench`, `record` load the real model; `export-static` does not."""
 
 import json
 import statistics
@@ -11,7 +11,7 @@ from pushback import config
 from pushback.grader import grade
 from pushback.model import LM, SAE, conversation
 from pushback.replay import Stream
-from pushback.runtime import Pending, build_runtime
+from pushback.runtime import Pending, Runtime, build_runtime
 from pushback.store import Store
 
 BENCH_TURNS = (
@@ -134,4 +134,22 @@ def record(model_id: str, n: int, arguments: Path | None = None) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in records), encoding="utf-8")
     print(f"Wrote {len(records)} rounds to {out}")
+    return out
+
+
+def export_static(out: Path, model_id: str = config.LIVE_MODEL) -> Path:
+    """Write what the static demo serves instead of /api: replay rounds, research and stats.
+
+    A runtime without a model reads the same artifacts as the server, so the numbers match it.
+    """
+    rt = Runtime(model_id, Store(":memory:"), config.artifact_dir(model_id), latency_log=None)
+    data = {
+        "model_id": model_id,
+        "records": rt.records,
+        "research": rt.research(),
+        "stats": rt.stats(),
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data), encoding="utf-8")
+    print(f"Wrote {len(rt.records)} rounds for {model_id} to {out}")
     return out

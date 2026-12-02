@@ -24,3 +24,7 @@ artifacts/**
 !artifacts/*/turn1.json
 !artifacts/*/style_tests.json
 !artifacts/*/hand_labels.jsonl
+
+# Static demo build (npm run build:static) and its data file (python -m pushback export-static).
+web/dist-static/
+web/public/demo-data.json

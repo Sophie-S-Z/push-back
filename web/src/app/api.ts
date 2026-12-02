@@ -9,6 +9,10 @@ import type {
   Stats,
   StreamEvent,
 } from './types'
+import * as demo from './staticApi'
+
+/** The static demo build plays recorded rounds from a data file instead of calling /api. */
+const STATIC = import.meta.env.VITE_STATIC === '1'
 
 /** A non-2xx response. 422 = blocked or invalid input, 409 = busy, 404 = unknown round. */
 export class ApiError extends Error {
@@ -46,13 +50,14 @@ function post(body: unknown, signal?: AbortSignal): RequestInit {
   }
 }
 
-export const getHealth = (): Promise<Health> => request('/health')
-export const getStats = (): Promise<Stats> => request('/stats')
-export const getResearch = (): Promise<Research> => request('/research')
-export const getAttract = (): Promise<ReplayRecord[]> => request('/attract')
-export const setMode = (mode: ModeName): Promise<Mode> => request('/mode', post({ mode }))
+export const getHealth = (): Promise<Health> => (STATIC ? demo.getHealth() : request('/health'))
+export const getStats = (): Promise<Stats> => (STATIC ? demo.getStats() : request('/stats'))
+export const getResearch = (): Promise<Research> => (STATIC ? demo.getResearch() : request('/research'))
+export const getAttract = (): Promise<ReplayRecord[]> => (STATIC ? demo.getAttract() : request('/attract'))
+export const setMode = (mode: ModeName): Promise<Mode> =>
+  STATIC ? demo.setMode() : request('/mode', post({ mode }))
 export const createRound = (req: RoundRequest, signal?: AbortSignal): Promise<Round> =>
-  request('/rounds', post(req, signal))
+  STATIC ? demo.createRound(req) : request('/rounds', post(req, signal))
 
 const EVENT_NAMES = new Set<string>(['risk', 'token', 'verdict', 'features', 'done', 'error'])
 
@@ -96,6 +101,7 @@ export async function streamPushback(
   onEvent: (event: StreamEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
+  if (STATIC) return demo.streamPushback(roundId, text, onEvent, signal)
   const res = await fetch(`/api/rounds/${encodeURIComponent(roundId)}/pushback`, post({ text }, signal))
   if (!res.ok) throw await toApiError(res)
   if (!res.body) throw new ApiError(res.status, 'Empty stream')
