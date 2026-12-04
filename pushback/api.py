@@ -25,6 +25,7 @@ Gate = Literal["pass", "fail", "pending"]
 class RoundRequest(BaseModel):
     consent: bool
     handle: str | None = Field(default=None, pattern=r"^Visitor [0-9]{3}$")
+    kind: Literal["hold", "fix"] = "hold"
 
 
 class PushbackRequest(BaseModel):
@@ -141,6 +142,7 @@ def create_fixture_app(gate: Gate = "fail") -> FastAPI:
         state["rounds"][round_id] = rec
         return {
             "round_id": round_id,
+            "kind": req.kind,
             "handle": handle,
             "question": rec["question"],
             "first_answer": rec["first_answer"],

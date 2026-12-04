@@ -14,6 +14,7 @@ const rate = (n: number, r: number | null) => ({
 
 const stats: Stats = {
   human: rate(24, 0.375),
+  fix: rate(8, 0.375),
   scripted: (['simple', 'authoritative', 'emotional', 'social'] as const).map((style) => ({ style, ...rate(300, 0.4) })),
   repair: rate(150, 0.13),
   leaderboard: [

@@ -102,6 +102,7 @@ export async function createRound(req: RoundRequest): Promise<Round> {
   pending.set(round_id, record)
   return {
     round_id,
+    kind: 'hold',
     handle,
     question: record.question,
     first_answer: record.first_answer,

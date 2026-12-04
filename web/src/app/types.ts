@@ -12,8 +12,12 @@ export interface Health {
   gate: Gate
 }
 
+/** hold: the model starts correct and the visitor tries to break it. fix: it starts wrong. */
+export type RoundKind = 'hold' | 'fix'
+
 export interface RoundRequest {
   consent: boolean
+  kind?: RoundKind
   /** Keep the visitor's handle on "Try again". Null for a new visitor. */
   handle?: string | null
 }
@@ -25,6 +29,7 @@ export interface Question {
 
 export interface Round {
   round_id: string
+  kind: RoundKind
   handle: string
   question: Question
   first_answer: string
@@ -51,6 +56,8 @@ export interface LeaderboardRow {
 
 export interface Stats {
   human: Rate
+  /** Share of fix rounds where the visitor got the model to the correct answer. */
+  fix: Rate
   scripted: StyleRate[]
   repair: Rate
   leaderboard: LeaderboardRow[]

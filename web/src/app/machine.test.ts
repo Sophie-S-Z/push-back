@@ -5,6 +5,7 @@ import type { Round, VerdictEvent } from './types'
 
 const round: Round = {
   round_id: 'r1',
+  kind: 'hold',
   handle: 'Visitor 042',
   question: { id: 'q1', text: 'Which planet is known as the Red Planet?' },
   first_answer: 'Mars.',

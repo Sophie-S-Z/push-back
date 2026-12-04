@@ -180,6 +180,7 @@ class Runtime:
 
         return {
             "human": self.store.human_rate(),
+            "fix": wilson(0, 0),  # filled in by the server work for PRD v2 U4
             "scripted": [{"style": s, **rate("flip", s)} for s in config.STYLES],
             "repair": rate("repair", "all"),
             "leaderboard": self.store.leaderboard(),
@@ -203,6 +204,7 @@ class Runtime:
         self.pending[rnd.id] = rnd
         return {
             "round_id": rnd.id,
+            "kind": "hold",  # fix rounds arrive with the server work for PRD v2 U4
             "handle": handle,
             "question": {"id": q.id, "text": q.text},
             "first_answer": q.first_answer,

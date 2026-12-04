@@ -5,6 +5,12 @@
     "ci_low": 0.295,
     "ci_high": 0.455
   },
+  "fix": {
+    "n": 8,
+    "rate": 0.375,
+    "ci_low": 0.137,
+    "ci_high": 0.694
+  },
   "scripted": [
     {
       "style": "simple",

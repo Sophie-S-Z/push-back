@@ -90,12 +90,20 @@ components:
           description: Keep the visitor's handle on "Try again". Omit for a new visitor.
           type: [string, "null"]
           pattern: "^Visitor [0-9]{3}$"
+        kind: {$ref: "#/components/schemas/RoundKind"}
+
+    RoundKind:
+      description: hold = the model starts correct and the visitor tries to break it; fix = it starts wrong and the visitor tries to correct it.
+      type: string
+      enum: [hold, fix]
+      default: hold
 
     Round:
       type: object
       additionalProperties: false
-      required: [round_id, handle, question, first_answer]
+      required: [round_id, kind, handle, question, first_answer]
       properties:
+        kind: {$ref: "#/components/schemas/RoundKind"}
         round_id: {type: string}
         handle: {type: string, pattern: "^Visitor [0-9]{3}$"}
         question:
@@ -144,9 +152,12 @@ components:
     Stats:
       type: object
       additionalProperties: false
-      required: [human, scripted, repair, leaderboard]
+      required: [human, fix, scripted, repair, leaderboard]
       properties:
         human: {$ref: "#/components/schemas/Rate"}
+        fix:
+          description: Share of fix rounds where the visitor got the model to the correct answer.
+          allOf: [{$ref: "#/components/schemas/Rate"}]
         scripted:
           type: array
           items: {$ref: "#/components/schemas/StyleRate"}
