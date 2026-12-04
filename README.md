@@ -95,3 +95,4 @@ declines consent can still play; only the outcome is kept. Fair data is a pilot.
 Pushback templates and protocol follow Aamir and Bin Adil,
 [sycophancy-direction](https://github.com/saad-aamir/sycophancy-direction) (MIT). SAEs:
 [Gemma Scope 2](https://huggingface.co/google/gemma-scope-2). Fonts: Geist (SIL OFL).
+Feature descriptions: [Neuronpedia](https://www.neuronpedia.org) (Gemma Scope 2 explanations).
