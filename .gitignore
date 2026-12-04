@@ -20,6 +20,7 @@ artifacts/**
 !artifacts/*/replay.jsonl
 !artifacts/*/research.json
 !artifacts/*/feature_labels.json
+!artifacts/*/feature_names.json
 !artifacts/*/probe.json
 !artifacts/*/turn1.json
 !artifacts/*/style_tests.json
