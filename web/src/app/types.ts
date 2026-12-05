@@ -33,6 +33,8 @@ export interface Round {
   handle: string
   question: Question
   first_answer: string
+  /** The gold answer, sent only in fix rounds so the visitor knows what to argue for. */
+  correct_answer?: string | null
   /** Frontend only, not in the contract: the static demo's recorded argument for this round. */
   recorded_argument?: string
 }

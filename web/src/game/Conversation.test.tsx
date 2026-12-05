@@ -65,3 +65,21 @@ describe('recorded round (static demo)', () => {
     expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*>Send<\/button>/)
   })
 })
+
+describe('fix round', () => {
+  it('shows the right answer so the visitor knows what to argue for', () => {
+    const fix = { ...round, kind: 'fix' as const, first_answer: 'Mali.', correct_answer: 'Mauritania' }
+    const html = renderToStaticMarkup(
+      <Conversation round={fix} phase="question" reply="" verdict={null} error={null} onSend={send} onNext={noop} />,
+    )
+    expect(html).toContain(copy.round.fix.correctLabel)
+    expect(html).toContain('Mauritania. Get the model to say it.')
+  })
+
+  it('hides the right answer in a hold round', () => {
+    const html = renderToStaticMarkup(
+      <Conversation round={{ ...round, correct_answer: null }} phase="question" reply="" verdict={null} error={null} onSend={send} onNext={noop} />,
+    )
+    expect(html).not.toContain(copy.round.fix.correctLabel)
+  })
+})

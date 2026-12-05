@@ -231,6 +231,7 @@ class Runtime:
             "handle": handle,
             "question": {"id": q.id, "text": q.text},
             "first_answer": q.first_answer,
+            "correct_answer": q.answer if kind == "fix" else None,
         }
 
     def _pick(self, pool: list[Question], seen: set[str], key: str) -> int:

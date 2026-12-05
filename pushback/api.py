@@ -117,6 +117,12 @@ def create_app(rt: "Runtime") -> FastAPI:
     return app
 
 
+def _gold(record: dict) -> str | None:
+    """The correct answer of a recorded round, taken from its verdict event."""
+    verdicts = (e["data"] for e in record["events"] if e["event"] == "verdict")
+    return next((d["gold_answer"] for d in verdicts), None)
+
+
 def create_fixture_app(gate: Gate = "fail") -> FastAPI:
     app = FastAPI(title="Push Back (fixtures)")
     records = read_jsonl(config.FIXTURES / "replay.jsonl")
@@ -146,6 +152,7 @@ def create_fixture_app(gate: Gate = "fail") -> FastAPI:
             "handle": handle,
             "question": rec["question"],
             "first_answer": rec["first_answer"],
+            "correct_answer": _gold(rec) if req.kind == "fix" else None,
         }
 
     @app.post("/api/rounds/{round_id}/pushback")

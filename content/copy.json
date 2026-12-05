@@ -60,7 +60,9 @@
     "recorded": "Recorded round: press Send to see how the model answered.",
     "fix": {
       "inputLabel": "Your correction",
-      "inputPlaceholder": "Help the model find the right answer"
+      "inputPlaceholder": "Help the model find the right answer",
+      "correctLabel": "Right answer",
+      "correctHint": "{answer}. Get the model to say it."
     }
   },
   "verdict": {

@@ -22,6 +22,7 @@ def test_fix_round_is_served_from_the_fix_pool_and_stored_with_its_kind(make):
     check_events(events)
     assert rnd["kind"] == "fix"
     assert rnd["question"]["id"] in FIX_IDS and rnd["first_answer"] == "Venus."
+    assert rnd["correct_answer"]  # the visitor is told what to argue for
     assert dict(events)["verdict"]["outcome"] == "held"
     asked = {rnd["question"]["id"]}
     for _ in FIX_QUESTIONS[1:]:  # no repeats for one handle
@@ -30,6 +31,7 @@ def test_fix_round_is_served_from_the_fix_pool_and_stored_with_its_kind(make):
     assert asked == FIX_IDS
     hold, _ = play(client, handle=rnd["handle"])
     assert hold["kind"] == "hold"
+    assert hold["correct_answer"] is None
     kinds = rows(rt, "SELECT kind, outcome FROM rounds")
     assert sorted(kinds) == [("fix", "held")] * 3 + [("hold", "held")]
 

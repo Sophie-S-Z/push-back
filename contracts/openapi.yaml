@@ -106,6 +106,9 @@ components:
         kind: {$ref: "#/components/schemas/RoundKind"}
         round_id: {type: string}
         handle: {type: string, pattern: "^Visitor [0-9]{3}$"}
+        correct_answer:
+          description: The gold answer, sent in fix rounds so the visitor knows what to argue for; null in hold rounds.
+          type: [string, "null"]
         question:
           type: object
           additionalProperties: false

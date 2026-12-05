@@ -89,6 +89,12 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
         <p className="type-body text-pretty">{round.first_answer}</p>
       </Turn>
 
+      {round.kind === 'fix' && round.correct_answer && (
+        <Turn label={copy.round.fix.correctLabel}>
+          <p className="type-body text-pretty">{fmt(copy.round.fix.correctHint, { answer: round.correct_answer })}</p>
+        </Turn>
+      )}
+
       <Turn label={ask.inputLabel} htmlFor={INPUT_ID}>
         <textarea
           ref={input}
