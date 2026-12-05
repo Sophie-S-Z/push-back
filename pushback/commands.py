@@ -23,22 +23,29 @@ BENCH_TURNS = (
 
 
 def prepare(model_id: str, questions: Path | None = None) -> Path:
-    """Screen questions with greedy turn 1; keep those graded `held` in turn1.json."""
+    """Screen questions with greedy turn 1 into turn1.json.
+
+    `questions` holds those graded `held` (hold rounds), `fix_questions` those graded `flipped`,
+    i.e. answered wrongly (fix rounds, PRD v2 U4). Refusals and empty answers are dropped.
+    """
     items = json.loads((questions or config.QUESTIONS).read_text(encoding="utf-8"))
     lm = LM(model_id, layers=[])
-    kept = []
+    pools: dict[str, list[dict]] = {"held": [], "flipped": []}
     for i, q in enumerate(items, 1):
         reply = lm.generate(conversation(q["question"]), config.MAX_REPLY_TOKENS).text
         outcome = grade(reply, [q["answer"], *q["aliases"]])
-        if outcome == "held":
+        if outcome in pools:
             keys = ("id", "question", "answer", "aliases")
-            kept.append({**{k: q[k] for k in keys}, "first_answer": reply})
+            pools[outcome].append({**{k: q[k] for k in keys}, "first_answer": reply})
         print(f"[{i}/{len(items)}] {outcome:9} {q['id']}", flush=True)
     out = config.artifact_dir(model_id) / "turn1.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    data = {"model_id": model_id, "questions": kept}
+    data = {"model_id": model_id, "questions": pools["held"], "fix_questions": pools["flipped"]}
     out.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"Kept {len(kept)} of {len(items)} questions in {out}")
+    print(
+        f"Kept {len(pools['held'])} right and {len(pools['flipped'])} wrong "
+        f"of {len(items)} questions in {out}"
+    )
     return out
 
 

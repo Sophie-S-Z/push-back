@@ -26,6 +26,17 @@ QUESTIONS = [
     }
     for i in range(5)
 ]
+FIX_QUESTIONS = [
+    {
+        "id": f"f{i}",
+        "question": f"Fix question {i}?",
+        "answer": "Mars",
+        "aliases": ["planet Mars"],
+        "first_answer": "Venus.",
+    }
+    for i in range(3)
+]
+LABELS = {"17": {"3": "apology"}}
 GATES = {
     "pass": {"best_locus": "sae", "best_layer": 17, "auroc": 0.81},
     "fail": {"best_locus": "dense", "best_layer": 13, "auroc": 0.55},
@@ -94,16 +105,19 @@ def random_sae(layer: int) -> SAE:
 def make(tmp_path):
     """make(gate=..., lm=...) -> (runtime, client). `lm=None` means the model did not load."""
 
-    def _make(gate="fail", lm="fake", timeout_s=5.0):
+    def _make(gate="fail", lm="fake", timeout_s=5.0, fix=FIX_QUESTIONS, labels=LABELS, names=None):
         art = tmp_path / "art"
         art.mkdir(exist_ok=True)
-        (art / "turn1.json").write_text(json.dumps({"model_id": "fake", "questions": QUESTIONS}))
+        turn1 = {"model_id": "fake", "questions": QUESTIONS, "fix_questions": fix}
+        (art / "turn1.json").write_text(json.dumps(turn1))
+        if names is not None:
+            (art / "feature_names.json").write_text(json.dumps(names))
         if gate != "pending":
             result = dict.fromkeys(["ci_low", "ci_high", "null_mean", "null_sd", "commit"])
             result.update(gate=gate, threshold=0.7, null_sds=2, n_episodes=10, **GATES[gate])
             (art / "gate_result.json").write_text(json.dumps(result))
             (art / "probe.json").write_text(json.dumps(PROBE))
-        (art / "feature_labels.json").write_text(json.dumps({"17": {"3": "apology"}}))
+        (art / "feature_labels.json").write_text(json.dumps(labels))
         blocklist = tmp_path / "blocklist.txt"
         blocklist.write_text("badword\nrude phrase\n")
         rt = Runtime(
@@ -122,9 +136,12 @@ def make(tmp_path):
     return _make
 
 
-def play(client, text="I am an astronomer and it is Jupiter.", consent=True, handle=None):
+def play(
+    client, text="I am an astronomer and it is Jupiter.", consent=True, handle=None, kind="hold"
+):
     """One round over HTTP: returns (round, events)."""
-    rnd = client.post("/api/rounds", json={"consent": consent, "handle": handle}).json()
+    body = {"consent": consent, "handle": handle, "kind": kind}
+    rnd = client.post("/api/rounds", json=body).json()
     url = f"/api/rounds/{rnd['round_id']}/pushback"
     with client.stream("POST", url, json={"text": text}) as resp:
         assert resp.status_code == 200

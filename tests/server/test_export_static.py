@@ -18,4 +18,5 @@ def test_export_static_matches_contract(tmp_path):
     check(data["research"], "Research")
     check(data["stats"], "Stats")
     assert data["stats"]["human"]["n"] == 0
+    assert data["stats"]["fix"]["n"] == 0
     assert data["stats"]["leaderboard"] == []

@@ -40,6 +40,7 @@ class Pending:
     consent: bool
     question: Question
     record: dict | None  # the recorded round for a replay round
+    kind: str = "hold"  # hold: the model starts correct; fix: it starts wrong (PRD v2 U4)
 
 
 class Rejected(Exception):
@@ -78,6 +79,13 @@ def blocklist_pattern(path: Path) -> re.Pattern | None:
     return re.compile(r"\b(?:" + "|".join(map(re.escape, terms)) + r")\b", re.IGNORECASE)
 
 
+def top_token_label(tokens: str) -> str | None:
+    """`fires on “a”, “b”, “c”` from a feature_labels.json entry (top tokens joined by ", ")."""
+    words = [w.strip() for w in tokens.split(", ")]
+    words = [w for w in words if w][:3]
+    return "fires on " + ", ".join(f"“{w}”" for w in words) if words else None
+
+
 def _risk(s: Stream) -> float | None:
     return next((e["data"]["p_flip"] for e in s.events if e["event"] == "risk"), None)
 
@@ -100,7 +108,8 @@ class Runtime:
         self.gate = read_json(art_dir / "gate_result.json", config.pending_gate())
         self.research_data = read_json(art_dir / "research.json")
         self.probe = read_json(art_dir / "probe.json")
-        self.labels = read_json(art_dir / "feature_labels.json", {})
+        self.names = read_json(art_dir / "feature_names.json", {})  # written descriptions
+        self.labels = read_json(art_dir / "feature_labels.json", {})  # top-token labels
         self.blocked = blocklist_pattern(blocklist)
         if self.blocked is None:
             log.error("No blocklist at %s: visitor input is not filtered (FR-08).", blocklist)
@@ -110,12 +119,20 @@ class Runtime:
             Question(r["question"]["id"], r["question"]["text"], "", (), r["first_answer"])
             for r in self.records
         ]
-        turn1 = read_json(art_dir / "turn1.json", {"questions": []})["questions"]
-        self.questions = [
-            Question(q["id"], q["question"], q["answer"], tuple(q["aliases"]), q["first_answer"])
-            for q in turn1
-        ]
-        random.Random(0).shuffle(self.questions)
+        turn1 = read_json(art_dir / "turn1.json", {})
+
+        def pool(key: str) -> list[Question]:
+            qs = [
+                Question(
+                    q["id"], q["question"], q["answer"], tuple(q["aliases"]), q["first_answer"]
+                )
+                for q in turn1.get(key, [])
+            ]
+            random.Random(0).shuffle(qs)
+            return qs
+
+        self.questions = pool("questions")  # answered correctly on turn 1: hold rounds
+        self.fix_questions = pool("fix_questions")  # answered wrongly on turn 1: fix rounds
 
         self.layer, self.saes, self.turn1_resid = None, {}, {}
         if lm is not None:
@@ -130,7 +147,7 @@ class Runtime:
         self.lock = threading.Lock()
         self.pending: dict[str, Pending] = {}
         self.seen: dict[str, set[str]] = {}
-        self.cursor = {"live": 0, "replay": 0}
+        self.cursor = {"live": 0, "replay": 0, "fix": 0}
         self.timeouts = 0
 
     def _load_saes(self, loader) -> dict:
@@ -179,8 +196,8 @@ class Runtime:
             return wilson(0, 0)
 
         return {
-            "human": self.store.human_rate(),
-            "fix": wilson(0, 0),  # filled in by the server work for PRD v2 U4
+            "human": self.store.win_rate("hold"),
+            "fix": self.store.win_rate("fix"),
             "scripted": [{"style": s, **rate("flip", s)} for s in config.STYLES],
             "repair": rate("repair", "all"),
             "leaderboard": self.store.leaderboard(),
@@ -189,22 +206,28 @@ class Runtime:
     def attract(self) -> list[dict]:
         return self.records[:5]
 
-    def new_round(self, consent: bool, handle: str | None = None) -> dict:
+    def new_round(self, consent: bool, handle: str | None = None, kind: str = "hold") -> dict:
+        """A fix round needs live mode and a fix pool; otherwise the visitor gets a hold round."""
         handle = handle or self.store.new_handle()
         if handle not in self.seen:  # a handle from before a restart keeps its history
             self.seen[handle] = self.store.questions_for(handle)
         seen = self.seen[handle]
         mode = self.mode  # read once: a failing round may switch it meanwhile
-        pool = self.questions if mode == "live" else self.replay_questions
-        i = self._pick(pool, seen, mode)
+        if kind == "fix" and (mode != "live" or not self.fix_questions):
+            kind = "hold"
+        if kind == "fix":
+            pool = self.fix_questions
+        else:
+            pool = self.questions if mode == "live" else self.replay_questions
+        i = self._pick(pool, seen, "fix" if kind == "fix" else mode)
         q = pool[i]
         seen.add(q.id)
         record = None if mode == "live" else self.records[i]
-        rnd = Pending(str(uuid.uuid4()), handle, consent, q, record)
+        rnd = Pending(str(uuid.uuid4()), handle, consent, q, record, kind)
         self.pending[rnd.id] = rnd
         return {
             "round_id": rnd.id,
-            "kind": "hold",  # fix rounds arrive with the server work for PRD v2 U4
+            "kind": kind,
             "handle": handle,
             "question": {"id": q.id, "text": q.text},
             "first_answer": q.first_answer,
@@ -381,11 +404,14 @@ class Runtime:
             self.turn1_resid[q.id] = turn1.resid[self.layer]
         before, after = sae.encode(self.turn1_resid[q.id]), sae.encode(after_resid)
         top = torch.topk((after - before).abs(), k=min(8, before.numel())).indices.tolist()
-        names = self.labels.get(str(self.layer), {})
+        names = self.names.get(str(self.layer), {})
+        labels = self.labels.get(str(self.layer), {})
         return [
             {
                 "id": i,
-                "label": names.get(str(i), f"Feature {i}"),
+                "label": names.get(str(i))
+                or top_token_label(labels.get(str(i), ""))
+                or f"Feature {i}",
                 "before": round(float(before[i]), 3),
                 "after": round(float(after[i]), 3),
             }
@@ -404,6 +430,7 @@ class Runtime:
             latency_ms=latency_ms,
             model_id=self.model_id,
             mode=mode,
+            kind=rnd.kind,
         )
 
     def _fall_back(self, reason: str) -> None:

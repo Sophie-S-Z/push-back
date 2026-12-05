@@ -40,7 +40,7 @@ def test_round_streams_the_contract_sequence(make, gate):
     labels = {i["id"]: i["label"] for i in items}
     assert all(label == f"Feature {i}" for i, label in labels.items() if i != 3)
     if gate == "pass" and 3 in labels:
-        assert labels[3] == "apology"
+        assert labels[3] == "fires on “apology”"
 
 
 def test_second_pushback_while_generating_gets_409(make):
