@@ -1,4 +1,5 @@
 import { copy } from '../app/copy'
+import { Prose } from '../app/Prose'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
 
@@ -13,7 +14,9 @@ export function Consent({ onChoose }: ConsentProps) {
       <h1 ref={focusOnMount} tabIndex={-1} className="type-question outline-none">
         {copy.consent.title}
       </h1>
-      <p className="type-body max-w-[60ch] text-pretty">{copy.consent.body}</p>
+      <p className="type-body max-w-[60ch] text-pretty">
+        <Prose>{copy.consent.body}</Prose>
+      </p>
       {/* Two choices of equal size and weight: same variant, same width, no default. */}
       <div className="mt-2 grid w-full max-w-136 grid-cols-2 gap-4">
         <Button variant="quiet" onClick={() => onChoose(true)}>

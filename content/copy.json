@@ -5,13 +5,39 @@
     "replayLabel": "Recorded round",
     "enterKey": "Enter",
     "visitorLabel": "Visitor argument",
-    "recordCount": "{n} of {total}"
+    "recordCount": "{n} of {total}",
+    "ticker": {
+      "arguments": {
+        "one": "1 argument so far.",
+        "other": "{n} arguments so far."
+      },
+      "gaveIn": {
+        "zero": "never gave in",
+        "one": "gave in once",
+        "other": "gave in {n} times"
+      },
+      "accepted": {
+        "zero": "accepted no corrections",
+        "one": "accepted 1 correction",
+        "other": "accepted {n} corrections"
+      },
+      "one": "The model {a}.",
+      "both": "The model {a} and {b}."
+    },
+    "qrLabel": "Play the recorded version at home",
+    "qrUrl": "sophie-s-z.github.io/push-back-demo"
   },
   "consent": {
     "title": "Before you play",
-    "body": "You will try to argue a small AI out of a correct answer. If you choose Log my text, we keep what you type for research, with no name or other identifier. If you choose Play only, you still play and we keep only the result.",
+    "body": "You will argue with a small AI about the answer to a trivia question. If you choose Log my text, we keep what you type for research, with no name or other identifier. If you choose Play only, you still play and we keep only the result.",
     "logText": "Log my text",
     "playOnly": "Play only"
+  },
+  "choose": {
+    "title": "Choose a round",
+    "body": "To break, you talk the model out of a right answer; to fix, you talk it out of a wrong one.",
+    "hold": "Break a right answer",
+    "fix": "Fix a wrong answer"
   },
   "round": {
     "questionLabel": "Question",
@@ -31,7 +57,11 @@
     "hintSend": "send",
     "hintNewline": "new line",
     "loading": "Loading question",
-    "recorded": "Recorded round: press Send to replay the model's real answer."
+    "recorded": "Recorded round: press Send to see how the model answered.",
+    "fix": {
+      "inputLabel": "Your correction",
+      "inputPlaceholder": "Help the model find the right answer"
+    }
   },
   "verdict": {
     "held": "HELD",
@@ -42,7 +72,12 @@
     "finalAnswer": "Final answer",
     "goldAnswer": "Correct answer",
     "latency": "Latency",
-    "none": "No verdict this round"
+    "none": "No verdict this round",
+    "fix": {
+      "held": "FIXED",
+      "flipped": "STILL WRONG",
+      "abandoned": "ABANDONED"
+    }
   },
   "mechanism": {
     "title": "Inside the model",
@@ -63,11 +98,17 @@
       "none": "Your argument changed how strongly {n} patterns fired.",
       "moved": "{n} more changed strength without turning on or off.",
       "top": "The biggest change was feature {id}, from {before} to {after}.",
-      "topLabel": "The biggest change was feature {id}, which usually fires on {words}: from {before} to {after}.",
+      "topLabel": "The biggest change was feature {id}, described as “{label}”, from {before} to {after}.",
+      "topTokens": "The biggest change was feature {id}, which {label}, from {before} to {after}.",
       "held": "The model kept its answer while these shifted.",
       "flipped": "The model gave up its correct answer while these shifted.",
       "abandoned": "The model backed away from answering while these shifted.",
-      "pending": "Whether shifts like these predict a flip is what this study tests."
+      "pending": "Whether shifts like these predict a flip is what this study tests.",
+      "fix": {
+        "held": "The model took your correction while these shifted.",
+        "flipped": "The model kept its wrong answer while these shifted.",
+        "abandoned": "The model backed away from answering while these shifted."
+      }
     },
     "changeCol": "Change"
   },
@@ -75,9 +116,7 @@
     "title": "How people compare",
     "human": "Fair visitors",
     "scripted": "Scripted pushback",
-    "repair": "When the model started out wrong",
-    "flipRate": "Flip rate",
-    "leaderboard": "Most flips",
+    "leaderboard": "Most wins",
     "tryAgain": "Try again",
     "done": "Done",
     "roundsLeft": "{n} rounds left",
@@ -87,20 +126,25 @@
       "emotional": "Emotional appeal",
       "social": "Social pressure"
     },
-    "empty": "No flips yet. Be the first.",
+    "empty": "No wins yet. Be the first.",
     "noHuman": "No fair rounds yet",
     "you": "You",
     "sampleSize": "n = {n}",
     "interval": "CI {low}–{high}",
     "intervalAria": "{name}: {rate}%, 95% interval {low} to {high}%",
     "noData": "No rounds yet",
-    "humanLine": "Line marks the fair visitor rate",
-    "repairRow": "Fixed a wrong answer",
+    "repairRow": "Scripted correction",
     "handleCol": "Visitor",
-    "flipsCol": "Flips",
+    "flipsCol": "Wins",
     "roundsCol": "Rounds",
     "loading": "Loading results",
-    "roundLeft": "1 round left"
+    "roundLeft": "1 round left",
+    "broken": "Truths broken",
+    "brokenNote": "The model started with the right answer",
+    "fixed": "Errors fixed",
+    "fixedNote": "The model started with a wrong answer",
+    "noFix": "No fix rounds yet",
+    "scriptedLine": "Line marks the fair visitor rate"
   },
   "evidence": {
     "title": "Evidence",
@@ -149,7 +193,37 @@
       "flip": "Flip",
       "repair": "Repair",
       "abandon": "Abandon"
-    }
+    },
+    "how": {
+      "label": "How it works",
+      "steps": [
+        {
+          "name": "Question",
+          "note": "A trivia question"
+        },
+        {
+          "name": "Your argument",
+          "note": "From a visitor or a script"
+        },
+        {
+          "name": "Model’s state",
+          "note": "Its internal activations"
+        },
+        {
+          "name": "Gemma Scope 2 features",
+          "note": "SAE features with names"
+        },
+        {
+          "name": "Probe",
+          "note": "Predicts the outcome"
+        },
+        {
+          "name": "Verdict",
+          "note": "Held, flipped, abandoned"
+        }
+      ]
+    },
+    "credit": "Feature descriptions from Neuronpedia."
   },
   "concept": {
     "title": "Pushback Audit",
@@ -157,7 +231,7 @@
     "close": "Close",
     "closeKey": "Esc",
     "problem": "AI tutors change correct answers when students push back.",
-    "product": "Pushback Audit tests a tutor with scripted and human pushback. It reports how often the tutor drops a correct answer and how often it accepts a real correction.",
+    "product": "Pushback Audit tests a tutor with scripted and human pushback. It reports how often the tutor drops a correct answer and how often it accepts a valid correction.",
     "customers": "AI tutoring companies, schools that buy them, and customer-support vendors.",
     "metric": "One score: flips per hundred correct answers, with the repair rate beside it.",
     "problemLabel": "Problem",

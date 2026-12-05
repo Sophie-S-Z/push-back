@@ -15,6 +15,8 @@ interface RoundScreenProps {
 /** PRD 8.3: Conversation 58% on the page background, Instrument 42% on a surface panel. */
 export function RoundScreen({ state, gate, onSend, onNext, onOpenEvidence }: RoundScreenProps) {
   const { round, phase, reply, verdict, error, risk, features } = state
+  // The server's kind wins over the one the visitor asked for.
+  const kind = round?.kind ?? 'hold'
   return (
     <div className="grid h-full grid-cols-[58fr_42fr]">
       <section className="min-h-0 overflow-y-auto border-r border-line p-12">
@@ -31,7 +33,7 @@ export function RoundScreen({ state, gate, onSend, onNext, onOpenEvidence }: Rou
       </section>
       <section className="grid min-h-0 grid-rows-[auto_1fr] bg-surface">
         <div className="border-b border-line p-12">
-          <VerdictBlock phase={phase} verdict={verdict} />
+          <VerdictBlock phase={phase} verdict={verdict} kind={kind} />
         </div>
         <div className="min-h-0 overflow-y-auto p-12">
           <MechanismPanel
@@ -40,6 +42,7 @@ export function RoundScreen({ state, gate, onSend, onNext, onOpenEvidence }: Rou
             risk={risk}
             features={features}
             outcome={verdict?.outcome ?? null}
+            kind={kind}
             onOpenEvidence={onOpenEvidence}
           />
         </div>

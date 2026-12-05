@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { copy } from '../app/copy'
-import type { Phase, VerdictEvent } from '../app/types'
+import type { Phase, RoundKind, VerdictEvent } from '../app/types'
 import { Label } from '../ui/Label'
 import { VerdictMark } from '../ui/VerdictMark'
 import { seconds } from '../app/format'
@@ -10,6 +10,7 @@ import { EASE_OUT, ENTER_S, REDUCED, VERDICT_REVEAL_S } from '../app/motion'
 interface VerdictBlockProps {
   phase: Phase
   verdict: VerdictEvent | null
+  kind: RoundKind
 }
 
 const TICK_MS = 100
@@ -62,7 +63,7 @@ function Answer({ label, value, data = false }: { label: string; value: string; 
 }
 
 /** The verdict and both answers. Also used by the attract replay. */
-export function Verdict({ verdict }: { verdict: VerdictEvent }) {
+export function Verdict({ verdict, kind = 'hold' }: { verdict: VerdictEvent; kind?: RoundKind }) {
   const reduced = useReducedMotion() ?? false
   // PRD 8.5: the word replaces the block with a left-to-right clip reveal; reduced motion fades.
   const reveal = reduced
@@ -80,7 +81,7 @@ export function Verdict({ verdict }: { verdict: VerdictEvent }) {
   return (
     <div className="flex flex-col gap-6">
       <motion.div {...reveal}>
-        <VerdictMark outcome={verdict.outcome} />
+        <VerdictMark outcome={verdict.outcome} kind={kind} />
       </motion.div>
       <motion.dl {...answers} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-6">
         <Answer label={copy.verdict.finalAnswer} value={verdict.final_answer} />
@@ -92,10 +93,10 @@ export function Verdict({ verdict }: { verdict: VerdictEvent }) {
 }
 
 /** Top of the instrument: waiting, model replying, then the verdict with both answers (PRD 7.1 step 5). */
-export function VerdictBlock({ phase, verdict }: VerdictBlockProps) {
+export function VerdictBlock({ phase, verdict, kind }: VerdictBlockProps) {
   return (
     <div aria-live="assertive" className={`flex flex-col justify-center ${BLOCK_HEIGHT}`}>
-      {verdict ? <Verdict verdict={verdict} /> : <Status phase={phase} />}
+      {verdict ? <Verdict verdict={verdict} kind={kind} /> : <Status phase={phase} />}
     </div>
   )
 }

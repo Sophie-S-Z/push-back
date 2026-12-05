@@ -1,5 +1,15 @@
 import { copy } from './copy'
-import type { ErrorEvent, FeatureItem, Overlay, Phase, Round, Screen, StreamEvent, VerdictEvent } from './types'
+import type {
+  ErrorEvent,
+  FeatureItem,
+  Overlay,
+  Phase,
+  Round,
+  RoundKind,
+  Screen,
+  StreamEvent,
+  VerdictEvent,
+} from './types'
 
 export const MAX_ROUNDS = 3
 
@@ -8,6 +18,8 @@ export interface State {
   overlay: Overlay | null
   consent: boolean | null
   handle: string | null
+  /** The round type the visitor asked for. The loaded round's own `kind` is what the screen shows. */
+  kind: RoundKind
   /** Rounds this visitor has started (1 to 3). A replacement round after an error does not count. */
   roundsPlayed: number
   round: Round | null
@@ -21,7 +33,9 @@ export interface State {
 
 export type Action =
   | { type: 'START' }
-  | { type: 'CHOOSE_CONSENT'; consent: boolean }
+  /** `askKind`: offer the break-or-fix choice next (live mode only); otherwise the round is a hold round. */
+  | { type: 'CHOOSE_CONSENT'; consent: boolean; askKind: boolean }
+  | { type: 'CHOOSE_KIND'; kind: RoundKind }
   | { type: 'ROUND_LOADED'; round: Round }
   | { type: 'SEND' }
   | { type: 'BLOCKED' }
@@ -33,7 +47,7 @@ export type Action =
   | { type: 'ERROR'; message: string }
   | { type: 'RETRY' }
   | { type: 'NEXT' }
-  | { type: 'TRY_AGAIN' }
+  | { type: 'TRY_AGAIN'; askKind: boolean }
   | { type: 'FINISH' }
   | { type: 'IDLE' }
   | { type: 'RESET' }
@@ -45,6 +59,7 @@ export const initialState: State = {
   overlay: null,
   consent: null,
   handle: null,
+  kind: 'hold',
   roundsPlayed: 0,
   round: null,
   phase: 'loading',
@@ -69,6 +84,15 @@ const freshRound = {
 const settle = (s: State): State =>
   s.screen === 'round' && s.phase === 'verdict' && s.features === null ? { ...s, features: [] } : s
 
+/** Opens the next round of the visitor's session in the loading phase. */
+const startRound = (s: State, kind: RoundKind): State => ({
+  ...s,
+  ...freshRound,
+  screen: 'round',
+  kind,
+  roundsPlayed: s.roundsPlayed + 1,
+})
+
 /** Pure transition function. An action that makes no sense in the current state returns `state` unchanged. */
 export function reduce(state: State, action: Action): State {
   const inRound = state.screen === 'round'
@@ -78,9 +102,12 @@ export function reduce(state: State, action: Action): State {
     case 'START':
       return state.screen === 'attract' ? { ...initialState, screen: 'consent' } : state
     case 'CHOOSE_CONSENT':
-      return state.screen === 'consent'
-        ? { ...state, ...freshRound, screen: 'round', consent: action.consent, roundsPlayed: 1 }
-        : state
+      if (state.screen !== 'consent') return state
+      return action.askKind
+        ? { ...state, screen: 'choose', consent: action.consent }
+        : startRound({ ...state, consent: action.consent }, 'hold')
+    case 'CHOOSE_KIND':
+      return state.screen === 'choose' ? startRound(state, action.kind) : state
     case 'ROUND_LOADED':
       return inRound && state.phase === 'loading'
         ? { ...state, round: action.round, handle: action.round.handle, phase: 'question' }
@@ -109,9 +136,8 @@ export function reduce(state: State, action: Action): State {
     case 'NEXT':
       return inRound && state.phase === 'verdict' ? { ...state, screen: 'standing' } : state
     case 'TRY_AGAIN':
-      return state.screen === 'standing' && state.roundsPlayed < MAX_ROUNDS
-        ? { ...state, ...freshRound, screen: 'round', roundsPlayed: state.roundsPlayed + 1 }
-        : state
+      if (state.screen !== 'standing' || state.roundsPlayed >= MAX_ROUNDS) return state
+      return action.askKind ? { ...state, ...freshRound, screen: 'choose' } : startRound(state, 'hold')
     case 'FINISH':
       return state.screen === 'standing' ? initialState : state
     case 'IDLE':

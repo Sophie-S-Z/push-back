@@ -1,7 +1,7 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect } from 'react'
 import { copy } from '../app/copy'
-import type { FeatureItem, Gate, Outcome, Phase } from '../app/types'
+import type { FeatureItem, Gate, Outcome, Phase, RoundKind } from '../app/types'
 import { NONE, num, percent, scale } from '../app/format'
 import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, ENTER_S, REDUCED, RISK_COUNT_S } from '../app/motion'
 import { Empty } from '../ui/Empty'
@@ -14,6 +14,7 @@ interface MechanismPanelProps {
   features: FeatureItem[] | null
   /** The verdict, so the summary can relate the changes to what the model did. */
   outcome: Outcome | null
+  kind: RoundKind
   onOpenEvidence: () => void
 }
 
@@ -174,10 +175,11 @@ function Features({ phase, features }: { phase: Phase; features: FeatureItem[] |
 }
 
 /** The written reading of the rows, with what the study found (or will test) about them. */
-function Reading({ gate, items, outcome, onOpenEvidence }: {
+function Reading({ gate, items, outcome, kind, onOpenEvidence }: {
   gate: Gate
   items: FeatureItem[]
   outcome: Outcome | null
+  kind: RoundKind
   onOpenEvidence: () => void
 }) {
   const reduced = useReducedMotion() ?? false
@@ -189,7 +191,7 @@ function Reading({ gate, items, outcome, onOpenEvidence }: {
       aria-live="polite"
       className="flex flex-col gap-1 border-t border-line pt-3"
     >
-      <p className="type-note text-pretty">{readFeatures(items, outcome).join(' ')}</p>
+      <p className="type-note text-pretty">{readFeatures(items, outcome, kind).join(' ')}</p>
       {gate === 'fail' && (
         <p className="type-note text-muted">
           {copy.mechanism.failNote}{' '}
@@ -208,14 +210,14 @@ function Reading({ gate, items, outcome, onOpenEvidence }: {
 }
 
 /** PRD 7.3: the gate alone picks the mode (FR-14). */
-export function MechanismPanel({ gate, phase, risk, features, outcome, onOpenEvidence }: MechanismPanelProps) {
+export function MechanismPanel({ gate, phase, risk, features, outcome, kind, onOpenEvidence }: MechanismPanelProps) {
   const shown = phase === 'verdict' && features !== null && features.length > 0 ? features : null
   return (
     <div className="flex flex-col gap-4">
       <h2 className="type-label -mb-2 text-muted">{copy.mechanism.title}</h2>
       {gate === 'pass' && <RiskReading risk={risk} />}
       <Features phase={phase} features={features} />
-      {shown && <Reading gate={gate} items={shown} outcome={outcome} onOpenEvidence={onOpenEvidence} />}
+      {shown && <Reading gate={gate} items={shown} outcome={outcome} kind={kind} onOpenEvidence={onOpenEvidence} />}
     </div>
   )
 }

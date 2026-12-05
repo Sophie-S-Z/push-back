@@ -3,17 +3,52 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import { plain } from '../app/format'
 import { EASE_OUT, ENTER_S, REDUCED } from '../app/motion'
-import type { ReplayRecord, VerdictEvent } from '../app/types'
+import { Prose } from '../app/Prose'
+import type { Rate, ReplayRecord, Stats, VerdictEvent } from '../app/types'
 import { Verdict } from '../instrument/VerdictBlock'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
+import demoQr from './assets/demo-qr.svg'
 import { Caret, Turn } from './Turn'
 
 interface AttractProps {
   records: ReplayRecord[]
+  /** /api/stats, for the crowd line. Null until it loads. */
+  crowd: Stats | null
   onStart: () => void
+}
+
+interface Forms {
+  zero?: string
+  one: string
+  other: string
+}
+
+function plural(n: number, forms: Forms): string {
+  if (n === 0 && forms.zero !== undefined) return forms.zero
+  return n === 1 ? forms.one : fmt(forms.other, { n })
+}
+
+/** Rounds behind a rate that went the visitor's way: rate × n, rounded back to a whole count. */
+const wins = (r: Rate) => (r.n > 0 && r.rate !== null ? Math.round(r.rate * r.n) : 0)
+
+/**
+ * PRD v2 U3: one line on how the crowd is doing, from /api/stats. `human` counts hold rounds and
+ * `fix` counts fix rounds; a side nobody has played yet is left out. Null when nobody has played.
+ */
+export function tickerText(stats: Stats): string | null {
+  const t = copy.attract.ticker
+  const total = stats.human.n + stats.fix.n
+  if (total === 0) return null
+  const clauses = [
+    ...(stats.human.n > 0 ? [plural(wins(stats.human), t.gaveIn)] : []),
+    ...(stats.fix.n > 0 ? [plural(wins(stats.fix), t.accepted)] : []),
+  ]
+  const [a = '', b] = clauses
+  const said = b === undefined ? fmt(t.one, { a }) : fmt(t.both, { a, b })
+  return `${plural(total, t.arguments)} ${said}`
 }
 
 // Playback script. The stream events keep their recorded `t_ms`; the record holds no timing
@@ -77,7 +112,7 @@ function isPlainFocus(target: EventTarget | null) {
   return target === document.body || target === null
 }
 
-export function Attract({ records, onStart }: AttractProps) {
+export function Attract({ records, crowd, onStart }: AttractProps) {
   const [loop, setLoop] = useState(0)
   const record = records.length > 0 ? records[loop % records.length] : undefined
 
@@ -92,18 +127,28 @@ export function Attract({ records, onStart }: AttractProps) {
     }
   }, [])
 
+  const ticker = crowd ? tickerText(crowd) : null
+
   return (
     <div className="grid h-full grid-rows-[auto_1fr]">
-      <header className="flex flex-col items-start gap-8 px-12 pt-12 pb-10">
-        <h1 className="type-display text-balance">
-          {copy.attract.headline}
-        </h1>
-        <div className="flex items-center gap-4">
-          <Button ref={focusOnMount} onClick={onStart} className="min-w-40">
-            {copy.attract.start}
-          </Button>
-          <Kbd>{copy.attract.enterKey}</Kbd>
+      <header className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-12 px-12 pt-10 pb-8">
+        <div className="flex flex-col items-start">
+          <h1 className="type-display max-w-[13em] text-balance">
+            <Prose>{copy.attract.headline}</Prose>
+          </h1>
+          {/* The line keeps its height while hidden, so Start never moves when the first round lands. */}
+          <p className="type-body mt-3 min-h-[30px] whitespace-nowrap text-muted" aria-live="polite">
+            {ticker}
+          </p>
+          <div className="mt-8 flex items-center gap-4">
+            <Button ref={focusOnMount} onClick={onStart} className="min-w-40">
+              {copy.attract.start}
+            </Button>
+            <Kbd>{copy.attract.enterKey}</Kbd>
+          </div>
         </div>
+        {/* The static build is the public demo itself, so it does not point to itself. */}
+        {import.meta.env.VITE_STATIC !== '1' && <DemoLink />}
       </header>
       {record && (
         <Playback
@@ -115,6 +160,22 @@ export function Attract({ records, onStart }: AttractProps) {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * PRD v2 U6: the public demo, for later. 29 modules plus a two-module light margin at 7 px each,
+ * so a phone reads it from 1.5 m; the SVG was made once with segno and is committed as is.
+ */
+function DemoLink() {
+  return (
+    <figure className="flex items-start gap-6">
+      <figcaption className="flex flex-col items-end gap-1 pt-1 text-right">
+        <span className="type-body">{copy.attract.qrLabel}</span>
+        <span className="type-data whitespace-nowrap text-muted">{copy.attract.qrUrl}</span>
+      </figcaption>
+      <img src={demoQr} alt="" width={231} height={231} className="block size-[231px] rounded-md" />
+    </figure>
   )
 }
 

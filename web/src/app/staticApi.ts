@@ -4,6 +4,7 @@ import type {
   Gate,
   Health,
   Mode,
+  Rate,
   ReplayRecord,
   Research,
   Round,
@@ -16,7 +17,15 @@ interface DemoData {
   model_id: string
   records: ReplayRecord[]
   research: Research
-  stats: Stats
+  /** Data files written before fix rounds existed have no `fix`. */
+  stats: Omit<Stats, 'fix'> & { fix?: Rate }
+}
+
+const NO_ROUNDS: Rate = { n: 0, rate: null, ci_low: null, ci_high: null }
+
+/** The demo's stats with every field the screens read; a missing fix rate means no fix rounds. */
+export function demoStats(stats: DemoData['stats']): Stats {
+  return { ...stats, fix: stats.fix ?? NO_ROUNDS }
 }
 
 let data: Promise<DemoData> | null = null
@@ -87,7 +96,7 @@ export async function getHealth(): Promise<Health> {
   return { status: 'ok', model_id: d.model_id, mode: 'replay', gate: d.research.gate.gate }
 }
 
-export const getStats = async (): Promise<Stats> => (await load()).stats
+export const getStats = async (): Promise<Stats> => demoStats((await load()).stats)
 export const getResearch = async (): Promise<Research> => (await load()).research
 export const getAttract = async (): Promise<ReplayRecord[]> => (await load()).records.slice(0, 5)
 export const setMode = (): Promise<Mode> => Promise.resolve({ mode: 'replay' })
@@ -100,6 +109,7 @@ export async function createRound(req: RoundRequest): Promise<Round> {
   if (!record) throw new Error('No recorded rounds')
   const round_id = `demo-${++rounds}`
   pending.set(round_id, record)
+  // The demo has recorded hold rounds only, whatever kind was asked for.
   return {
     round_id,
     kind: 'hold',
