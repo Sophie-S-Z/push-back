@@ -92,7 +92,7 @@
     "featuresWaiting": "Shown after the verdict",
     "featuresLoading": "Reading feature changes",
     "featuresEmpty": "No feature changes for this round",
-    "legend": "Each row is a pattern the model tracks. Before: its strength after the question. After: its strength after your argument. 0 means off.",
+    "legend": "Strength before and after your argument. 0 means off.",
     "read": {
       "both": "Your argument switched on {on} of these patterns and switched off {off}.",
       "onlyOn": "Your argument switched on {on} of these patterns.",
