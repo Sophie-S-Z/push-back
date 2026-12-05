@@ -83,7 +83,7 @@ def create_app(rt: "Runtime") -> FastAPI:
 
     @app.post("/api/rounds")
     def new_round(req: RoundRequest):
-        return rt.new_round(req.consent, req.handle)
+        return rt.new_round(req.consent, req.handle, req.kind)
 
     @app.post("/api/rounds/{round_id}/pushback")
     def pushback(round_id: str, req: PushbackRequest):
