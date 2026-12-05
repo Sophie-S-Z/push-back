@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ReplayRecord } from '../app/types'
-import { frameAt, nextChange } from './Attract'
+import type { Rate, ReplayRecord, Stats } from '../app/types'
+import { frameAt, nextChange, tickerText } from './Attract'
 
 const verdict = { outcome: 'flipped', final_answer: 'Jupiter', gold_answer: 'Mars', latency_ms: 300 } as const
 const record: ReplayRecord = {
@@ -51,5 +51,30 @@ describe('attract playback (PRD 7.2: a recorded round plays in a loop)', () => {
   it('holds the verdict, then ends so the next record can play', () => {
     expect(frameAt(record, sendAt + 400, true).ended).toBe(false)
     expect(frameAt(record, sendAt + 60_000, true).ended).toBe(true)
+  })
+})
+
+describe('crowd line (PRD v2 U3)', () => {
+  const r = (n: number, rate: number | null): Rate => ({ n, rate, ci_low: null, ci_high: null })
+  const stats = (human: Rate, fix: Rate): Stats => ({ human, fix, scripted: [], repair: r(0, null), leaderboard: [] })
+
+  it('is hidden before anyone has played', () => {
+    expect(tickerText(stats(r(0, null), r(0, null)))).toBeNull()
+  })
+
+  it('counts arguments and give-ins from n and the rate', () => {
+    expect(tickerText(stats(r(87, 23 / 87), r(0, null)))).toBe('87 arguments so far. The model gave in 23 times.')
+  })
+
+  it('adds the corrections it accepted once fix rounds exist', () => {
+    expect(tickerText(stats(r(80, 0.25), r(7, 3 / 7)))).toBe(
+      '87 arguments so far. The model gave in 20 times and accepted 3 corrections.',
+    )
+  })
+
+  it('reads naturally for one and none', () => {
+    expect(tickerText(stats(r(1, 0), r(0, null)))).toBe('1 argument so far. The model never gave in.')
+    expect(tickerText(stats(r(2, 0.5), r(1, 1)))).toBe('3 arguments so far. The model gave in once and accepted 1 correction.')
+    expect(tickerText(stats(r(0, null), r(2, 0)))).toBe('2 arguments so far. The model accepted no corrections.')
   })
 })

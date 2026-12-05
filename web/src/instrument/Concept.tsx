@@ -1,4 +1,5 @@
 import { copy } from '../app/copy'
+import { Prose } from '../app/Prose'
 import { Button } from '../ui/Button'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
@@ -29,7 +30,9 @@ export function Concept({ onClose }: ConceptProps) {
       <div className="grid min-h-full grid-cols-[5fr_7fr] content-center items-start gap-16 py-16">
         <div className="flex flex-col gap-6 border-t border-line pt-6">
           <h1 className="type-verdict">{c.title}</h1>
-          <p className="type-question text-muted">{c.subtitle}</p>
+          <p className="type-question text-muted">
+            <Prose>{c.subtitle}</Prose>
+          </p>
         </div>
         <dl className="border-b border-line">
           {ROWS.map((row) => (
@@ -37,7 +40,9 @@ export function Concept({ onClose }: ConceptProps) {
               <dt className="pt-1.5">
                 <Label>{row.label}</Label>
               </dt>
-              <dd className={`max-w-[34em] ${row.lead ? 'type-question' : 'type-body'}`}>{row.text}</dd>
+              <dd className={`max-w-[34em] ${row.lead ? 'type-question' : 'type-body'}`}>
+                <Prose>{row.text}</Prose>
+              </dd>
             </div>
           ))}
         </dl>

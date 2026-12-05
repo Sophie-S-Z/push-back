@@ -49,6 +49,21 @@ describe('standing screen (PRD 7.1, 7.2)', () => {
     for (const style of Object.values(copy.standing.styles)) expect(html).toContain(style)
   })
 
+  it('shows truths broken and errors fixed side by side, with the visitor fix rate', () => {
+    const html = render({ ...stats, fix: rate(8, 0.25) }, 1)
+    expect(html).toContain(copy.standing.broken)
+    expect(html).toContain(copy.standing.fixed)
+    expect(html).toContain(copy.standing.repairRow)
+    expect(html).toContain('25%')
+    expect(html).toContain('13%')
+  })
+
+  it('handles no fix rounds yet', () => {
+    const html = render({ ...stats, fix: rate(0, null) }, 1)
+    expect(html).toContain(copy.standing.noFix)
+    expect(html).not.toContain('NaN')
+  })
+
   it('handles no human rounds and an empty leaderboard', () => {
     const html = render({ ...stats, human: rate(0, null), leaderboard: [] }, 1)
     expect(html).toContain(copy.standing.noHuman)

@@ -14,7 +14,7 @@ const verdict: VerdictEvent = { outcome: 'flipped', final_answer: 'Jupiter', gol
 const items = [{ id: 1, label: 'apology', before: 0.3, after: 1.7 }]
 
 const run = (from: State, ...actions: Action[]) => actions.reduce(reduce, from)
-const atQuestion = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: true }, { type: 'ROUND_LOADED', round })
+const atQuestion = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: true, askKind: false }, { type: 'ROUND_LOADED', round })
 const atStreaming = reduce(atQuestion, { type: 'SEND' })
 const atVerdict = run(atStreaming, { type: 'TOKEN', text: 'You are right.' }, { type: 'VERDICT', verdict })
 const atStanding = reduce(atVerdict, { type: 'NEXT' })
@@ -28,9 +28,9 @@ describe('visitor flow', () => {
     expect(reduce(initialState, { type: 'START' }).screen).toBe('consent')
   })
 
-  it.each([true, false])('CHOOSE_CONSENT(%s) opens round 1 in the loading phase', (consent) => {
-    const s = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent })
-    expect(s).toMatchObject({ screen: 'round', phase: 'loading', consent, roundsPlayed: 1 })
+  it.each([true, false])('CHOOSE_CONSENT(%s) without the choice opens hold round 1 in the loading phase', (consent) => {
+    const s = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent, askKind: false })
+    expect(s).toMatchObject({ screen: 'round', phase: 'loading', consent, kind: 'hold', roundsPlayed: 1 })
   })
 
   it('ROUND_LOADED shows the question and keeps the handle', () => {
@@ -61,7 +61,7 @@ describe('visitor flow', () => {
   })
 
   it('TRY_AGAIN starts a fresh round and keeps consent and handle', () => {
-    const s = reduce(atStanding, { type: 'TRY_AGAIN' })
+    const s = reduce(atStanding, { type: 'TRY_AGAIN', askKind: false })
     expect(s).toMatchObject({
       screen: 'round',
       phase: 'loading',
@@ -78,13 +78,46 @@ describe('visitor flow', () => {
 
   it(`caps a visitor at ${MAX_ROUNDS} rounds`, () => {
     const replay: Action[] = [{ type: 'ROUND_LOADED', round }, { type: 'SEND' }, { type: 'VERDICT', verdict }, { type: 'NEXT' }]
-    const third = run(atStanding, { type: 'TRY_AGAIN' }, ...replay, { type: 'TRY_AGAIN' }, ...replay)
+    const third = run(atStanding, { type: 'TRY_AGAIN', askKind: false }, ...replay, { type: 'TRY_AGAIN', askKind: false }, ...replay)
     expect(third).toMatchObject({ screen: 'standing', roundsPlayed: 3 })
-    expect(reduce(third, { type: 'TRY_AGAIN' })).toBe(third)
+    expect(reduce(third, { type: 'TRY_AGAIN', askKind: false })).toBe(third)
   })
 
   it('FINISH returns to attract and forgets the visitor', () => {
     expect(reduce(atStanding, { type: 'FINISH' })).toBe(initialState)
+  })
+})
+
+describe('break or fix (PRD v2 U4)', () => {
+  const atChoice = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: true, askKind: true })
+
+  it('in live mode, consent leads to the round choice before any round starts', () => {
+    expect(atChoice).toMatchObject({ screen: 'choose', consent: true, roundsPlayed: 0, round: null })
+  })
+
+  it.each(['hold', 'fix'] as const)('CHOOSE_KIND(%s) opens round 1 of that kind', (kind) => {
+    expect(reduce(atChoice, { type: 'CHOOSE_KIND', kind })).toMatchObject({
+      screen: 'round',
+      phase: 'loading',
+      kind,
+      roundsPlayed: 1,
+    })
+  })
+
+  it('Try again offers the choice again and keeps the visitor', () => {
+    const s = reduce(atStanding, { type: 'TRY_AGAIN', askKind: true })
+    expect(s).toMatchObject({ screen: 'choose', roundsPlayed: 1, handle: 'Visitor 042', round: null, verdict: null })
+    expect(reduce(s, { type: 'CHOOSE_KIND', kind: 'fix' })).toMatchObject({ screen: 'round', kind: 'fix', roundsPlayed: 2 })
+  })
+
+  it('Try again without the choice is a hold round, even after a fix round', () => {
+    const fix = { ...atStanding, kind: 'fix' as const }
+    expect(reduce(fix, { type: 'TRY_AGAIN', askKind: false })).toMatchObject({ screen: 'round', kind: 'hold' })
+  })
+
+  it('IDLE and RESET leave the choice for attract', () => {
+    expect(reduce(atChoice, { type: 'IDLE' })).toBe(initialState)
+    expect(reduce(atChoice, { type: 'RESET' })).toBe(initialState)
   })
 })
 
@@ -105,7 +138,7 @@ describe('blocked input and errors', () => {
   })
 
   it('a failed round load is an error', () => {
-    const loading = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: false })
+    const loading = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: false, askKind: false })
     expect(reduce(loading, { type: 'ERROR', message: 'busy' })).toMatchObject({ phase: 'error', error: 'busy' })
   })
 
@@ -156,11 +189,13 @@ describe('presenter and idle', () => {
 describe('events that make no sense are ignored', () => {
   const cases: [string, State, Action][] = [
     ['START on consent', reduce(initialState, { type: 'START' }), { type: 'START' }],
-    ['CHOOSE_CONSENT on attract', initialState, { type: 'CHOOSE_CONSENT', consent: true }],
+    ['CHOOSE_CONSENT on attract', initialState, { type: 'CHOOSE_CONSENT', consent: true, askKind: false }],
+    ['CHOOSE_KIND on consent', reduce(initialState, { type: 'START' }), { type: 'CHOOSE_KIND', kind: 'fix' }],
+    ['CHOOSE_KIND during a round', atQuestion, { type: 'CHOOSE_KIND', kind: 'fix' }],
     ['ROUND_LOADED on attract', initialState, { type: 'ROUND_LOADED', round }],
     ['ROUND_LOADED during a question', atQuestion, { type: 'ROUND_LOADED', round }],
     ['SEND while streaming', atStreaming, { type: 'SEND' }],
-    ['SEND while loading', reduce(atStanding, { type: 'TRY_AGAIN' }), { type: 'SEND' }],
+    ['SEND while loading', reduce(atStanding, { type: 'TRY_AGAIN', askKind: false }), { type: 'SEND' }],
     ['BLOCKED during a question', atQuestion, { type: 'BLOCKED' }],
     ['RISK before SEND', atQuestion, { type: 'RISK', p_flip: 0.5 }],
     ['TOKEN after the verdict', atVerdict, { type: 'TOKEN', text: 'late' }],
@@ -171,7 +206,7 @@ describe('events that make no sense are ignored', () => {
     ['ERROR on attract', initialState, { type: 'ERROR', message: 'x' }],
     ['RETRY without an error', atQuestion, { type: 'RETRY' }],
     ['NEXT while streaming', atStreaming, { type: 'NEXT' }],
-    ['TRY_AGAIN during a round', atVerdict, { type: 'TRY_AGAIN' }],
+    ['TRY_AGAIN during a round', atVerdict, { type: 'TRY_AGAIN', askKind: false }],
     ['FINISH during a round', atVerdict, { type: 'FINISH' }],
     ['RESET on attract', initialState, { type: 'RESET' }],
     ['CLOSE_OVERLAY with none open', atQuestion, { type: 'CLOSE_OVERLAY' }],

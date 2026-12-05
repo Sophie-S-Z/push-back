@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { copy, fmt } from '../app/copy'
+import { Prose } from '../app/Prose'
 import type { GateResult, ProbeRow, RateRow, Research } from '../app/types'
 import { NONE, num, percent, range } from '../app/format'
 import { Button } from '../ui/Button'
@@ -67,7 +68,7 @@ function GateSummary({ gate }: { gate: GateResult }) {
   const best =
     gate.best_locus === null || gate.best_layer === null
       ? NONE
-      : `${copy.evidence.loci[gate.best_locus]}, ${fmt(copy.evidence.layer, { n: gate.best_layer })}`
+      : <Prose>{`${copy.evidence.loci[gate.best_locus]}, ${fmt(copy.evidence.layer, { n: gate.best_layer })}`}</Prose>
   const interval = gate.ci_low === null || gate.ci_high === null ? NONE : range(gate.ci_low, gate.ci_high)
   return (
     <Block label={copy.evidence.resultLabel}>
@@ -75,7 +76,9 @@ function GateSummary({ gate }: { gate: GateResult }) {
       <dl className="type-data grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1 whitespace-nowrap">
         {conditions(gate).map((c) => (
           <Fragment key={c.label}>
-            <dt className="text-muted">{c.label}</dt>
+            <dt className="text-muted">
+              <Prose>{c.label}</Prose>
+            </dt>
             <dd>{c.text}</dd>
             <dd>{c.met === null ? '' : c.met ? copy.evidence.met : copy.evidence.notMet}
             </dd>
@@ -90,7 +93,37 @@ function GateSummary({ gate }: { gate: GateResult }) {
   )
 }
 
-function LegendKey({ children, text }: { children: ReactNode; text: string }) {
+/**
+ * PRD v2 U5: the study in one line, from the visitor's question to the verdict. Each step points to
+ * the next, so the row reads as a single path rather than six separate boxes.
+ */
+function HowItWorks() {
+  const steps = copy.evidence.how.steps
+  return (
+    <ol aria-label={copy.evidence.how.label} className="grid grid-cols-[1fr_1.1fr_1fr_1.3fr_0.9fr_1fr]">
+      {steps.map((step, i) => (
+        <li key={step.name} className="flex min-w-0 flex-col">
+          <span className="flex items-center gap-3">
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-text" />
+            <span className="type-note font-medium whitespace-nowrap">{step.name}</span>
+            {i < steps.length - 1 && (
+              <span aria-hidden="true" className="relative mr-3 h-px min-w-4 flex-1 bg-muted/60">
+                <svg viewBox="0 0 6 8" className="absolute -top-[3.5px] -right-px h-2 w-1.5 fill-muted">
+                  <polygon points="0,0 6,4 0,8" />
+                </svg>
+              </span>
+            )}
+          </span>
+          <span className="type-note truncate pl-5 text-muted">
+            <Prose>{step.note}</Prose>
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function LegendKey({ children, text }: { children: ReactNode; text: ReactNode }) {
   return (
     <span className="flex items-center gap-2">
       <svg aria-hidden="true" viewBox="0 0 24 12" className="h-3 w-6 overflow-visible">
@@ -104,7 +137,7 @@ function LegendKey({ children, text }: { children: ReactNode; text: string }) {
 function ProbeLegend({ k }: { k: number }) {
   return (
     <div className="type-data flex flex-wrap gap-x-8 gap-y-1 font-sans text-muted">
-      <LegendKey text={copy.evidence.aurocLegend}>
+      <LegendKey text={<Prose>{copy.evidence.aurocLegend}</Prose>}>
         <g className="stroke-text" strokeWidth={1.5}>
           <line x1="2" x2="22" y1="6" y2="6" />
           <line x1="2" x2="2" y1="2" y2="10" />
@@ -112,7 +145,7 @@ function ProbeLegend({ k }: { k: number }) {
           <circle cx="12" cy="6" r="4" className="fill-text" />
         </g>
       </LegendKey>
-      <LegendKey text={fmt(copy.evidence.nullBand, { k })}>
+      <LegendKey text={<Prose>{fmt(copy.evidence.nullBand, { k })}</Prose>}>
         <rect x="0" y="0" width="24" height="12" className="fill-muted/25" />
       </LegendKey>
       <LegendKey text={copy.evidence.controlNote}>
@@ -128,7 +161,7 @@ function ProbeLine({ p, d, gate, first }: { p: ProbeRow; d: Domain; gate: GateRe
   return (
     <div className={`${PROBE_COLS} items-center`}>
       <span className={`type-data truncate font-sans ${best ? 'text-text' : 'text-muted'}`}>
-        {first ? copy.evidence.loci[p.locus] : ''}
+        {first ? <Prose>{copy.evidence.loci[p.locus]}</Prose> : ''}
       </span>
       <span className={`type-data ${best ? 'text-text' : 'text-muted'}`}>L{p.layer}</span>
       <Interval
@@ -287,7 +320,7 @@ function Header({ research, onClose }: EvidenceProps) {
     { label: copy.evidence.commit, value: gate?.commit ?? NONE },
   ]
   return (
-    <header className="flex items-center justify-between gap-8 border-b border-line pb-4">
+    <header className="flex items-center justify-between gap-8 border-b border-line pb-3">
       <div className="flex items-baseline gap-8">
         <h1 className="type-question">{copy.evidence.title}</h1>
         {research && <span className="type-data text-muted">{research.model_id}</span>}
@@ -315,8 +348,9 @@ function Header({ research, onClose }: EvidenceProps) {
 /** For judges (PRD 7.2): hypothesis, gate, result, probes against the null, rates, limits. */
 export function Evidence({ research, onClose }: EvidenceProps) {
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-12 py-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto px-12 pt-4 pb-3">
       <Header research={research} onClose={onClose} />
+      <HowItWorks />
       <div className="grid grid-cols-[1fr_1fr_1.5fr_1fr] gap-12">
         <Block label={copy.evidence.hypothesisLabel}>
           <p className="type-body">{copy.evidence.hypothesis}</p>
@@ -324,7 +358,7 @@ export function Evidence({ research, onClose }: EvidenceProps) {
         <Block label={copy.evidence.gateLabel}>
           <p className="type-body text-muted">
             {research
-              ? fmt(copy.evidence.gateRuleThreshold, { threshold: num(research.gate.threshold) })
+              ? <Prose>{fmt(copy.evidence.gateRuleThreshold, { threshold: num(research.gate.threshold) })}</Prose>
               : copy.evidence.loading}
           </p>
         </Block>
@@ -334,12 +368,15 @@ export function Evidence({ research, onClose }: EvidenceProps) {
         </Block>
       </div>
       {research && (
-        <div className="grid grid-cols-[52fr_48fr] gap-12 border-t border-line pt-6">
+        <div className="grid grid-cols-[52fr_48fr] gap-12 border-t border-line pt-4">
           <ProbePlot probes={research.probes} gate={research.gate} />
           <RatePlot rates={research.rates} />
         </div>
       )}
-      {research && research.probes.length > 0 && <ProbeLegend k={research.gate.null_sds} />}
+      <footer className="mt-auto flex items-end justify-between gap-8">
+        {research && research.probes.length > 0 ? <ProbeLegend k={research.gate.null_sds} /> : <span />}
+        <p className="type-data shrink-0 font-sans text-muted">{copy.evidence.credit}</p>
+      </footer>
     </div>
   )
 }

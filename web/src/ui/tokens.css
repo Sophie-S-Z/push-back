@@ -31,7 +31,8 @@
   --color-*: initial;
   --color-bg: #0b0c0e;
   --color-surface: #131518;
-  --color-line: #23262b;
+  /* Translucent, so a rule reads the same on bg and on surface (≈ #23262b on bg). */
+  --color-line: rgb(236 237 238 / 0.11);
   --color-text: #ecedee;
   --color-muted: #8b9096;
   --color-held: #3dd68c;
@@ -125,6 +126,8 @@
     background: var(--color-bg);
     color: var(--color-text);
     font-family: var(--font-sans);
+    /* Every number lines up with the one above it, in prose as in tables. */
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
 

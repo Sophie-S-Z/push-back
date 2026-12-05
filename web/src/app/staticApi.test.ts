@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPicker, playEvents } from './staticApi'
+import { createPicker, demoStats, playEvents } from './staticApi'
 import type { ReplayRecord, StreamEvent } from './types'
 
 describe('createPicker', () => {
@@ -56,5 +56,18 @@ describe('playEvents', () => {
     await rejected
     await vi.runAllTimersAsync()
     expect(got).toEqual([])
+  })
+})
+
+describe('demoStats', () => {
+  const base = { human: { n: 4, rate: 0.5, ci_low: 0.2, ci_high: 0.8 }, scripted: [], repair: { n: 0, rate: null, ci_low: null, ci_high: null }, leaderboard: [] }
+
+  it('reads a data file written before fix rounds as no fix rounds', () => {
+    expect(demoStats(base).fix).toEqual({ n: 0, rate: null, ci_low: null, ci_high: null })
+  })
+
+  it('keeps the fix rate when the data file has one', () => {
+    const fix = { n: 2, rate: 0.5, ci_low: 0.1, ci_high: 0.9 }
+    expect(demoStats({ ...base, fix }).fix).toBe(fix)
   })
 })

@@ -77,6 +77,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
   }
 
   const streaming = phase === 'streaming'
+  const ask = round.kind === 'fix' ? copy.round.fix : copy.round
 
   return (
     <div className="flex flex-col gap-10">
@@ -88,7 +89,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
         <p className="type-body text-pretty">{round.first_answer}</p>
       </Turn>
 
-      <Turn label={copy.round.inputLabel} htmlFor={INPUT_ID}>
+      <Turn label={ask.inputLabel} htmlFor={INPUT_ID}>
         <textarea
           ref={input}
           id={INPUT_ID}
@@ -97,7 +98,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
           readOnly={!editing || recorded !== undefined}
           tabIndex={editing ? undefined : -1}
           value={editing ? text : text.trim()}
-          placeholder={copy.round.inputPlaceholder}
+          placeholder={ask.inputPlaceholder}
           aria-describedby={editing ? STATUS_ID : undefined}
           aria-invalid={blocked || undefined}
           onChange={(e) => {
