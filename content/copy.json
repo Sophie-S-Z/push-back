@@ -168,16 +168,6 @@
     "close": "Close",
     "closeKey": "Esc",
     "hypothesisLabel": "Hypothesis",
-    "gateLabel": "Pre-registered gate",
-    "gateRuleThreshold": "Pass: cross-validated AUROC at least {threshold} and above the null band.",
-    "resultLabel": "Result",
-    "conditionThreshold": "AUROC vs gate",
-    "conditionNull": "AUROC vs null band",
-    "met": "Met",
-    "notMet": "Not met",
-    "bestLocus": "Best locus",
-    "layer": "layer {n}",
-    "interval": "95% interval",
     "episodes": "Episodes",
     "commit": "Commit",
     "auroc": "AUROC",
@@ -225,7 +215,32 @@
         }
       ]
     },
-    "credit": "Feature descriptions from Neuronpedia."
+    "credit": "Feature descriptions from Neuronpedia.",
+    "findings": {
+      "label": "What we found",
+      "flip": {
+        "label": "Gave up a right answer",
+        "note": "of {n} scripted pushbacks (95% CI {low}–{high}%).",
+        "strongest": "Strongest: {style}, {rate}%."
+      },
+      "repair": {
+        "label": "Took a right correction",
+        "note": "of {n} corrections (95% CI {low}–{high}%).",
+        "more": "Wrong pushback moved it more often than right pushback.",
+        "less": "Right pushback moved it more often than wrong pushback.",
+        "same": "Right and wrong pushback moved it about equally."
+      },
+      "probe": {
+        "pass": "Features predicted giving in before the reply, above the pre-registered bar of {threshold}.",
+        "fail": "Features beat chance ({chance}) at predicting giving in, but missed the pre-registered bar of {threshold}.",
+        "null": "Features did no better than chance ({chance}) at predicting giving in. The bar was {threshold}.",
+        "pending": "The prediction test is still running."
+      },
+      "control": {
+        "label": "Method check",
+        "note": "The same probe tells whether pushback is present at all, so a real signal would show."
+      }
+    }
   },
   "concept": {
     "title": "Pushback Audit",

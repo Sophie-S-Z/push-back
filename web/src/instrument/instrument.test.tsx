@@ -47,11 +47,11 @@ describe('FR-14: the gate alone sets the mechanism panel mode', () => {
 const evidence = (research: Research) => renderToStaticMarkup(<Evidence research={research} onClose={noop} />)
 
 describe('FR-15: Evidence numbers come from /api/research', () => {
-  it('states the gate rule with the threshold from the artifact', () => {
+  it('states the findings, with the gate threshold from the artifact', () => {
     const research = passJson as Research
     const html = evidence({ ...research, gate: { ...research.gate, threshold: 0.65 } })
-    // Acronyms are wrapped for small caps, so compare the text without the markup.
-    expect(html.replace(/<[^>]+>/g, '')).toContain(fmt(copy.evidence.gateRuleThreshold, { threshold: '0.65' }))
+    expect(html).toContain(copy.evidence.findings.label)
+    expect(html).toContain(fmt(copy.evidence.findings.probe.pass, { threshold: '0.65' }))
   })
 
   it.each([

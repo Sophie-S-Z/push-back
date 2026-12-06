@@ -8,6 +8,7 @@ import { Empty } from '../ui/Empty'
 import { Axis, type Domain, domain, Interval } from '../ui/Interval'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
+import { findings } from './findings'
 
 interface EvidenceProps {
   research: Research | null
@@ -17,12 +18,6 @@ interface EvidenceProps {
 const LOCI = ['dense', 'sae', 'attn', 'control'] as const
 const CONDITIONS = ['flip', 'repair', 'abandon'] as const
 const STYLES = ['all', 'simple', 'authoritative', 'emotional', 'social'] as const
-
-const GATE_TEXT = {
-  pass: copy.evidence.gatePass,
-  fail: copy.evidence.gateFail,
-  pending: copy.evidence.gatePending,
-} as const
 
 const PROBE_COLS = 'grid grid-cols-[136px_40px_minmax(0,1fr)_48px_88px] gap-x-4'
 const RATE_COLS = 'grid grid-cols-[64px_136px_minmax(0,1fr)_40px_64px_40px] gap-x-4'
@@ -43,53 +38,31 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** The two pre-registered conditions, evaluated from the artifact's own numbers. */
-function conditions(g: GateResult) {
-  const { auroc, threshold, null_mean, null_sd } = g
-  const nullTop = null_mean !== null && null_sd !== null ? nullBand({ null_mean, null_sd }, g.null_sds)[1] : null
-  return [
-    {
-      label: copy.evidence.conditionThreshold,
-      met: auroc === null ? null : auroc >= threshold,
-      text: auroc === null ? NONE : `${num(auroc)} ${auroc >= threshold ? '≥' : '<'} ${num(threshold)}`,
-    },
-    {
-      label: copy.evidence.conditionNull,
-      met: auroc === null || nullTop === null ? null : auroc > nullTop,
-      text:
-        auroc === null || nullTop === null
-          ? NONE
-          : `${num(auroc)} ${auroc > nullTop ? '>' : '≤'} ${num(nullTop)}`,
-    },
-  ]
-}
-
-function GateSummary({ gate }: { gate: GateResult }) {
-  const best =
-    gate.best_locus === null || gate.best_layer === null
-      ? NONE
-      : <Prose>{`${copy.evidence.loci[gate.best_locus]}, ${fmt(copy.evidence.layer, { n: gate.best_layer })}`}</Prose>
-  const interval = gate.ci_low === null || gate.ci_high === null ? NONE : range(gate.ci_low, gate.ci_high)
+/** PRD v2.2 U10: the results as sentences, above the plots that back them. */
+function Findings({ research }: { research: Research }) {
+  const f = copy.evidence.findings
   return (
-    <Block label={copy.evidence.resultLabel}>
-      <p className="type-question font-semibold">{GATE_TEXT[gate.gate]}</p>
-      <dl className="type-data grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1 whitespace-nowrap">
-        {conditions(gate).map((c) => (
-          <Fragment key={c.label}>
-            <dt className="text-muted">
-              <Prose>{c.label}</Prose>
-            </dt>
-            <dd>{c.text}</dd>
-            <dd>{c.met === null ? '' : c.met ? copy.evidence.met : copy.evidence.notMet}
-            </dd>
-          </Fragment>
+    <section aria-labelledby="findings-title" className="flex min-w-0 flex-col gap-2">
+      <h2 id="findings-title" className="type-label text-muted">
+        {f.label}
+      </h2>
+      <ol className="grid grid-cols-4 gap-6 border-t border-line pt-2">
+        {findings(research).map((x) => (
+          <li key={x.key} className="flex min-w-0 flex-col gap-1">
+            <span className="type-note font-medium">{x.label}</span>
+            <span className="type-reading">
+              {x.value ?? NONE}
+              {x.unit && (
+                <span className="type-data ml-2 font-sans text-muted">
+                  <Prose>{x.unit}</Prose>
+                </span>
+              )}
+            </span>
+            <span className="type-note text-pretty text-muted">{x.note}</span>
+          </li>
         ))}
-        <dt className="text-muted">{copy.evidence.bestLocus}</dt>
-        <dd className="col-span-2 font-sans">{best}</dd>
-        <dt className="text-muted">{copy.evidence.interval}</dt>
-        <dd className="col-span-2">{interval}</dd>
-      </dl>
-    </Block>
+      </ol>
+    </section>
   )
 }
 
@@ -345,27 +318,22 @@ function Header({ research, onClose }: EvidenceProps) {
   )
 }
 
-/** For judges (PRD 7.2): hypothesis, gate, result, probes against the null, rates, limits. */
+/** For judges (PRD 7.2, v2.2 U10): hypothesis, findings, limits, then the probes and rates behind them. */
 export function Evidence({ research, onClose }: EvidenceProps) {
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto px-12 pt-4 pb-3">
       <Header research={research} onClose={onClose} />
       <HowItWorks />
-      <div className="grid grid-cols-[1fr_1fr_1.5fr_1fr] gap-12">
-        <Block label={copy.evidence.hypothesisLabel}>
-          <p className="type-body">{copy.evidence.hypothesis}</p>
-        </Block>
-        <Block label={copy.evidence.gateLabel}>
-          <p className="type-body text-muted">
-            {research
-              ? <Prose>{fmt(copy.evidence.gateRuleThreshold, { threshold: num(research.gate.threshold) })}</Prose>
-              : copy.evidence.loading}
-          </p>
-        </Block>
-        {research ? <GateSummary gate={research.gate} /> : <span />}
-        <Block label={copy.evidence.limits}>
-          <p className="type-body text-muted">{copy.evidence.limitsBody}</p>
-        </Block>
+      <div className="grid grid-cols-[1.1fr_4.8fr] gap-8">
+        <div className="flex flex-col gap-2">
+          <Block label={copy.evidence.hypothesisLabel}>
+            <p className="type-note">{copy.evidence.hypothesis}</p>
+          </Block>
+          <Block label={copy.evidence.limits}>
+            <p className="type-note text-muted">{copy.evidence.limitsBody}</p>
+          </Block>
+        </div>
+        {research ? <Findings research={research} /> : <Empty>{copy.evidence.loading}</Empty>}
       </div>
       {research && (
         <div className="grid grid-cols-[52fr_48fr] gap-12 border-t border-line pt-4">
