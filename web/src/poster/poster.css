@@ -1,0 +1,65 @@
+/*
+ * PRD v2.2 U9: the results poster. Light paper for print, the same fonts as the demo PDF, and the
+ * app's own plots recoloured by overriding the theme variables they read.
+ * Laid out on a 2000 x 1500 canvas; scripts/poster.mjs zooms it to 48 x 36 in.
+ */
+html,
+body {
+  background: #f6f4ef;
+  color: #15161a;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster {
+  --color-bg: #f6f4ef;
+  --color-surface: #ece9e2;
+  --color-line: rgb(21 22 26 / 0.14);
+  --color-text: #15161a;
+  --color-muted: #5b5f66;
+  --color-held: #1d7a4e;
+  --color-flipped: #c8401c;
+  --color-abandoned: #9a6a12;
+  --font-sans: "Familjen Grotesk", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --serif: "EB Garamond", serif;
+  width: 2000px;
+  height: 1500px;
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.poster h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 80px;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+.poster .title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.poster .prose {
+  font-size: 22px;
+  line-height: 1.45;
+}
+
+.poster .small {
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.poster .figure {
+  font-family: var(--font-mono);
+  font-size: 68px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}

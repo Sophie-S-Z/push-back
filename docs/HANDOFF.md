@@ -36,10 +36,12 @@ will give up a correct answer? Later venue: an ICLR workshop.
   the Gemma 3 270M run. Progress: `logs/chain.log`, `logs/research-gemma-3-1b-it.log`.
 - **Fix rounds:** built and tested; no fix questions until `prepare` runs. Until then the server
   serves a hold round when a fix round is asked for.
+- **Findings and poster (U10, U9):** built. Evidence shows four findings with one sentence each;
+  the poster (`web/poster.html`, 2000 x 1500 canvas, printed at 48 x 36 in) uses the same
+  `findings()` text. Both read only the research artifacts.
 - **Not done:** 200 hand labels for the grader check (owner task, about 30 minutes:
   `uv run python -m research.eval_grader --model google/gemma-3-1b-it --label`, then `--score`);
-  the results poster and the Evidence findings block (PRD v2.2 U9, U10); refreshing the public
-  site, PDF and handout with real results (U7).
+  refreshing the public site, PDF, handout and poster with real results (U7).
 
 ## Next steps, in order
 
@@ -47,9 +49,11 @@ will give up a correct answer? Later venue: an ICLR workshop.
    `gate_result.json`, `style_tests.json`; commit them.
 2. After `prepare`: hand-check `fix_questions` in `turn1.json` (some "wrong" answers are
    ambiguous); commit `turn1.json` and the new `replay.jsonl`.
-3. Build U10 (findings sentences on Evidence) and U9 (poster), numbers read from artifacts only.
-4. `uv run python -m pushback export-static`, `npm --prefix web run build:static`, push the build to
+3. `uv run python -m pushback export-static`, `npm --prefix web run build:static`, push the build to
    the push-back-demo repo. Re-render `docs/fair/push-back-demo.pdf`.
+4. Print the poster from the static build: `npx --prefix web vite preview --mode static` (in `web/`),
+   then `node web/scripts/poster.mjs http://localhost:4173/push-back-demo/poster.html
+   docs/fair/poster.pdf docs/fair/poster.png`. Check the PNG fits before sending to print.
 5. December 7 pilot (3 to 5 readers, PRD v2.2 S6). December 8 print. December 9 offline rehearsal
    with the live model, then code freeze.
 

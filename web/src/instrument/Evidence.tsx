@@ -159,7 +159,7 @@ function PlotFooter({ cols, start, d, show }: { cols: string; start: string; d: 
   )
 }
 
-function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
+export function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
   const title = (
     <h2 id="probes-title" className="col-span-2">
       {copy.evidence.probes}
@@ -222,7 +222,7 @@ function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
   )
 }
 
-function RatePlot({ rates }: { rates: RateRow[] }) {
+export function RatePlot({ rates }: { rates: RateRow[] }) {
   const title = (
     <h2 id="rates-title" className="col-span-2">
       {copy.evidence.rates}

@@ -16,7 +16,12 @@ export default defineConfig(({ mode }) => {
       // API_PORT lets parallel worktrees each run their own fixture server.
       proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? '8000'}` },
     },
-    build: { outDir: isStatic ? 'dist-static' : 'dist', emptyOutDir: true },
+    build: {
+      outDir: isStatic ? 'dist-static' : 'dist',
+      emptyOutDir: true,
+      // The poster (PRD v2.2 U9) ships with the static demo, which carries the data it reads.
+      rolldownOptions: isStatic ? { input: { main: 'index.html', poster: 'poster.html' } } : {},
+    },
     test: { environment: 'node' },
   }
 })

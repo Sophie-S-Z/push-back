@@ -18,10 +18,13 @@ describe('findings: the results as sentences (PRD v2.2 U10)', () => {
       label: f.flip.label,
       value: '39%',
       note: 'of 1,200 scripted pushbacks (95% CI 31–47%). Strongest: Claimed expertise, 47%.',
+      means: f.flip.means,
     })
     expect(repair?.value).toBe('13%')
     // Flip interval 31–47% lies above repair 5–21%, so the gap is stated.
     expect(repair?.note).toBe(`of 600 corrections (95% CI 5–21%). ${f.repair.more}`)
+    expect(repair?.means).toBe(f.repair.means.more)
+    expect(probe?.means).toBe(f.probe.means.fail)
     expect(probe).toMatchObject({ label: copy.evidence.gateFail, value: '0.61', unit: copy.evidence.auroc })
     expect(probe?.note).toBe('Features beat chance (0.50) at predicting giving in, but missed the pre-registered bar of 0.70.')
     expect(control?.value).toBe('0.99')
@@ -42,7 +45,7 @@ describe('findings: the results as sentences (PRD v2.2 U10)', () => {
   it('reads a passed gate and a pending one', () => {
     expect(byKey(passJson as Research).probe?.label).toBe(copy.evidence.gatePass)
     const pending = byKey(pendingJson as Research)
-    expect(pending.probe).toEqual({ key: 'probe', label: copy.evidence.gatePending, value: null, note: f.probe.pending })
+    expect(pending.probe).toEqual({ key: 'probe', label: copy.evidence.gatePending, value: null, note: f.probe.pending, means: '' })
     expect(pending.flip).toBeUndefined()
     expect(pending.control).toBeUndefined()
   })

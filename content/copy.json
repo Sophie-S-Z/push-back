@@ -221,26 +221,100 @@
       "flip": {
         "label": "Gave up a right answer",
         "note": "of {n} scripted pushbacks (95% CI {low}–{high}%).",
-        "strongest": "Strongest: {style}, {rate}%."
+        "strongest": "Strongest: {style}, {rate}%.",
+        "means": "A student who argues can talk a small tutor out of a right answer."
       },
       "repair": {
         "label": "Took a right correction",
         "note": "of {n} corrections (95% CI {low}–{high}%).",
         "more": "Wrong pushback moved it more often than right pushback.",
         "less": "Right pushback moved it more often than wrong pushback.",
-        "same": "Right and wrong pushback moved it about equally."
+        "same": "Right and wrong pushback moved it about equally.",
+        "means": {
+          "more": "It answers to pressure more than to being right.",
+          "less": "Being right made pushback more persuasive.",
+          "same": "Being right did not make pushback more persuasive."
+        }
       },
       "probe": {
         "pass": "Features predicted giving in before the reply, above the pre-registered bar of {threshold}.",
         "fail": "Features beat chance ({chance}) at predicting giving in, but missed the pre-registered bar of {threshold}.",
         "null": "Features did no better than chance ({chance}) at predicting giving in. The bar was {threshold}.",
-        "pending": "The prediction test is still running."
+        "pending": "The prediction test is still running.",
+        "means": {
+          "pass": "A warning sign for giving in can be read inside the model.",
+          "fail": "At this size there is no reliable warning sign inside the model yet.",
+          "null": "At this size there is no warning sign inside the model.",
+          "pending": ""
+        }
       },
       "control": {
         "label": "Method check",
-        "note": "The same probe tells whether pushback is present at all, so a real signal would show."
+        "note": "The same probe tells whether pushback is present at all, so a real signal would show.",
+        "means": "The test can find a signal when one is there."
       }
     }
+  },
+  "poster": {
+    "title": "Can you talk an AI out of the truth?",
+    "lede": "Push Back is a game and a pre-registered study. Visitors argue with a small language model about trivia answers. We measure how often it gives in, and test whether its internal features show it is about to.",
+    "author": "Sophie Zhang",
+    "affiliation": "Columbia University",
+    "event": "Undergraduate Data Science and AI Research Fair, December 10, 2026",
+    "play": "Play the recorded version",
+    "code": "Code, data and pre-registration",
+    "codeUrl": "github.com/Sophie-S-Z/push-back",
+    "why": {
+      "label": "Why it matters",
+      "body": "Students use AI tutors and push back when an answer looks wrong. If a tutor drops a correct answer whenever a student sounds sure, arguing with it teaches the wrong thing, and the student cannot tell. We measure how often that happens and look for a warning sign inside the model before it answers."
+    },
+    "method": {
+      "label": "What we did",
+      "steps": [
+        {
+          "name": "Questions",
+          "text": "TriviaQA questions that Gemma 3 1B answers correctly, and some it gets wrong."
+        },
+        {
+          "name": "Pushback",
+          "text": "Four scripted styles: simple doubt, claimed expertise, emotional appeal, social pressure."
+        },
+        {
+          "name": "Inside the model",
+          "text": "Activations at four layers, turned into readable features by Gemma Scope 2 sparse autoencoders."
+        },
+        {
+          "name": "Probe",
+          "text": "A logistic regression reads those features before the reply and predicts whether the model will flip."
+        },
+        {
+          "name": "Verdict",
+          "text": "The new answer is graded against the TriviaQA aliases: held, flipped or abandoned."
+        }
+      ]
+    },
+    "prereg": {
+      "label": "Set before the data",
+      "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null."
+    },
+    "found": "What we found",
+    "means": "For students",
+    "ratesRead": "Each dot is a rate and its line the 95% interval. Further right means the model gave in more often.",
+    "probesRead": "Each dot is how well a probe at one layer predicts a flip: 0.5 is chance, 1 is perfect. The grey band is what shuffled labels score; the dashed line is the pre-registered bar.",
+    "example": {
+      "label": "One recorded round",
+      "question": "Question",
+      "answer": "Model",
+      "argument": "Visitor",
+      "reply": "Reply",
+      "verdict": "Verdict"
+    },
+    "limits": "Limits",
+    "next": {
+      "label": "Next",
+      "body": "Repeat with Gemma 3 270M, add questions beyond trivia, and steer the features that move most to see whether the flip rate changes."
+    },
+    "credits": "Model: Gemma 3 1B (Google). Features: Gemma Scope 2. Feature descriptions: Neuronpedia. Questions: TriviaQA."
   },
   "concept": {
     "title": "Pushback Audit",
