@@ -117,12 +117,6 @@ def create_app(rt: "Runtime") -> FastAPI:
     return app
 
 
-def _gold(record: dict) -> str | None:
-    """The correct answer of a recorded round, taken from its verdict event."""
-    verdicts = (e["data"] for e in record["events"] if e["event"] == "verdict")
-    return next((d["gold_answer"] for d in verdicts), None)
-
-
 def create_fixture_app(gate: Gate = "fail") -> FastAPI:
     app = FastAPI(title="Push Back (fixtures)")
     records = read_jsonl(config.FIXTURES / "replay.jsonl")
@@ -148,11 +142,13 @@ def create_fixture_app(gate: Gate = "fail") -> FastAPI:
         state["rounds"][round_id] = rec
         return {
             "round_id": round_id,
-            "kind": req.kind,
+            # Every recorded round starts right, so a fix request gets a hold round, as on a
+            # live server with no fix pool.
+            "kind": "hold",
             "handle": handle,
             "question": rec["question"],
             "first_answer": rec["first_answer"],
-            "correct_answer": _gold(rec) if req.kind == "fix" else None,
+            "correct_answer": None,
         }
 
     @app.post("/api/rounds/{round_id}/pushback")

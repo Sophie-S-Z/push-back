@@ -20,7 +20,7 @@ interface MechanismPanelProps {
 
 /** id · label · before · after · change, shared by the header and every row. */
 const COLUMNS = 'grid grid-cols-[40px_minmax(0,1fr)_40px_40px_minmax(128px,0.7fr)] gap-x-4'
-// The five largest changes are listed; the written summary covers all eight.
+// The five largest changes are listed, and the written summary reads those same five.
 const VISIBLE_ROWS = 5
 const ROW_SLOTS = 'min-h-[120px]' // 5 rows of 24 px, reserved so nothing shifts when features land
 
@@ -108,15 +108,15 @@ function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => n
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduced ? REDUCED : { duration: ENTER_S, delay: index * BAR_STAGGER_S }}
-      aria-label={`${label}, ${copy.mechanism.before} ${num(before, 1)}, ${copy.mechanism.after} ${num(after, 1)}`}
+      aria-label={`${label}, ${copy.mechanism.before} ${num(before, 0)}, ${copy.mechanism.after} ${num(after, 0)}`}
       className={`${COLUMNS} h-6 items-center`}
     >
       <span className="type-data text-muted">{id}</span>
       <span className="type-data truncate font-sans" title={label}>
         {label}
       </span>
-      <span className="type-data text-right text-muted">{num(before, 1)}</span>
-      <span className="type-data text-right">{num(after, 1)}</span>
+      <span className="type-data text-right text-muted">{num(before, 0)}</span>
+      <span className="type-data text-right">{num(after, 0)}</span>
       <ChangeBar item={item} x={x} index={index} />
     </motion.li>
   )
@@ -191,7 +191,7 @@ function Reading({ gate, items, outcome, kind, onOpenEvidence }: {
       aria-live="polite"
       className="flex flex-col gap-1 border-t border-line pt-3"
     >
-      <p className="type-note text-pretty">{readFeatures(items, outcome, kind).join(' ')}</p>
+      <p className="type-note text-pretty">{readFeatures(items.slice(0, VISIBLE_ROWS), outcome, kind).join(' ')}</p>
       {gate === 'fail' && (
         <p className="type-note text-muted">
           {copy.mechanism.failNote}{' '}

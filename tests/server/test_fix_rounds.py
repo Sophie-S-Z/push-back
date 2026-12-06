@@ -36,6 +36,15 @@ def test_fix_round_is_served_from_the_fix_pool_and_stored_with_its_kind(make):
     assert sorted(kinds) == [("fix", "held")] * 3 + [("hold", "held")]
 
 
+def test_fix_round_has_no_flip_risk_reading(make):
+    # The probe predicts flips away from a right answer; a fix round starts wrong.
+    _, client = make(gate="pass")
+    _, hold = play(client)
+    _, fix = play(client, kind="fix")
+    assert "risk" in dict(hold)
+    assert "risk" not in dict(fix)
+
+
 @pytest.mark.parametrize("case", ["no model", "replay switch", "empty fix pool"])
 def test_fix_request_falls_back_to_a_hold_round(make, case):
     fix = [] if case == "empty fix pool" else FIX_QUESTIONS

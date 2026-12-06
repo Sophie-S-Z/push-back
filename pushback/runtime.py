@@ -309,6 +309,9 @@ class Runtime:
             return late() or s.cancelled.is_set()
 
         def on_prefill(gen) -> None:
+            # The probe predicts flips away from a right answer; a fix round starts wrong.
+            if rnd.kind == "fix":
+                return
             p = self._p_flip(gen)
             if p is not None:
                 s.emit("risk", {"p_flip": p})

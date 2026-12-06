@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import { plain } from '../app/format'
 import { EASE_OUT, ENTER_S, REDUCED } from '../app/motion'
-import { Prose } from '../app/Prose'
 import type { Rate, ReplayRecord, Stats, VerdictEvent } from '../app/types'
 import { Verdict } from '../instrument/VerdictBlock'
 import { Button } from '../ui/Button'
@@ -134,7 +133,8 @@ export function Attract({ records, crowd, onStart }: AttractProps) {
       <header className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-12 px-12 pt-10 pb-8">
         <div className="flex flex-col items-start">
           <h1 className="type-display max-w-[13em] text-balance">
-            <Prose>{copy.attract.headline}</Prose>
+            {/* Full capitals here: small capitals shrink "AI" visibly at display size. */}
+            {copy.attract.headline}
           </h1>
           {/* The line keeps its height while hidden, so Start never moves when the first round lands. */}
           <p className="type-body mt-3 min-h-[30px] whitespace-nowrap text-muted" aria-live="polite">
