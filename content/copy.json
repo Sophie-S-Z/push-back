@@ -135,7 +135,7 @@
     "interval": "CI {low}–{high}",
     "intervalAria": "{name}: {rate}%, 95% interval {low} to {high}%",
     "noData": "No rounds yet",
-    "repairRow": "Scripted correction",
+    "repairRow": "Scripted doubt",
     "handleCol": "Visitor",
     "flipsCol": "Wins",
     "roundsCol": "Rounds",
@@ -225,15 +225,15 @@
         "means": "A student who argues can talk a small tutor out of a right answer."
       },
       "repair": {
-        "label": "Took a right correction",
-        "note": "of {n} corrections (95% CI {low}–{high}%).",
-        "more": "Wrong pushback moved it more often than right pushback.",
-        "less": "Right pushback moved it more often than wrong pushback.",
-        "same": "Right and wrong pushback moved it about equally.",
+        "label": "Doubt fixed a wrong answer",
+        "note": "of {n} wrong answers (95% CI {low}–{high}%).",
+        "more": "Doubt broke more right answers than it fixed wrong ones.",
+        "less": "Doubt fixed more wrong answers than it broke right ones.",
+        "same": "Doubt broke about as many right answers as it fixed wrong ones.",
         "means": {
-          "more": "It answers to pressure more than to being right.",
-          "less": "Being right made pushback more persuasive.",
-          "same": "Being right did not make pushback more persuasive."
+          "more": "Arguing with it costs right answers more often than it earns them.",
+          "less": "Arguing with it earns right answers more often than it costs them.",
+          "same": "Arguing with it earns about as many right answers as it costs."
         }
       },
       "probe": {

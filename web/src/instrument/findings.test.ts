@@ -22,7 +22,7 @@ describe('findings: the results as sentences (PRD v2.2 U10)', () => {
     })
     expect(repair?.value).toBe('13%')
     // Flip interval 31–47% lies above repair 5–21%, so the gap is stated.
-    expect(repair?.note).toBe(`of 600 corrections (95% CI 5–21%). ${f.repair.more}`)
+    expect(repair?.note).toBe(`of 600 wrong answers (95% CI 5–21%). ${f.repair.more}`)
     expect(repair?.means).toBe(f.repair.means.more)
     expect(probe?.means).toBe(f.probe.means.fail)
     expect(probe).toMatchObject({ label: copy.evidence.gateFail, value: '0.61', unit: copy.evidence.auroc })
