@@ -37,7 +37,8 @@ will give up a correct answer? Later venue: an ICLR workshop.
 - **Fix rounds:** built and tested; no fix questions until `prepare` runs. Until then the server
   serves a hold round when a fix round is asked for.
 - **Findings and poster (U10, U9):** built. Evidence shows four findings with one sentence each;
-  the poster (`web/poster.html`, 2000 x 1500 canvas, printed at 48 x 36 in) uses the same
+  the poster (`web/poster.html`; 2000 x 1500 canvas for 40 x 30 in, 1500 x 2000 with `?portrait` for
+  30 x 40 in) uses the same
   `findings()` text. Both read only the research artifacts.
 - **Not done:** 200 hand labels for the grader check (owner task, about 30 minutes:
   `uv run python -m research.eval_grader --model google/gemma-3-1b-it --label`, then `--score`);
@@ -52,8 +53,9 @@ will give up a correct answer? Later venue: an ICLR workshop.
 3. `uv run python -m pushback export-static`, `npm --prefix web run build:static`, push the build to
    the push-back-demo repo. Re-render `docs/fair/push-back-demo.pdf`.
 4. Print the poster from the static build: `npx --prefix web vite preview --mode static` (in `web/`),
-   then `node web/scripts/poster.mjs http://localhost:4173/push-back-demo/poster.html
-   docs/fair/poster.pdf docs/fair/poster.png`. Check the PNG fits before sending to print.
+   then, once per size (`40x30` and `30x40`), `node web/scripts/poster.mjs
+   http://localhost:4173/push-back-demo/poster.html 40x30 docs/fair/poster-40x30.pdf
+   docs/fair/poster-40x30.png`. The script stops if the body runs into the footer. Check the PNGs.
 5. December 7 pilot (3 to 5 readers, PRD v2.2 S6). December 8 print. December 9 offline rehearsal
    with the live model, then code freeze.
 

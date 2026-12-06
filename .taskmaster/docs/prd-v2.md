@@ -102,7 +102,7 @@ Priority: P0 = protects the result and the demo. P1 = adds the creative and them
 | U7 | P1 | Refresh the public site, the demo PDF and the handout with the real result, the findings sentences and feature names. | Same numbers and wording everywhere. | After U1 |
 | U8 | P2 | Screen the 170 candidates for live and fix pools. | `turn1.json` has ≥ 55 hold and ≥ 20 fix questions. | After U1 |
 
-**FLAG:** poster size and format (printed, easel, foam board) are not on the fair page. **TBD — needs validation via the exhibitor email or the organizers.** The layout is designed for 36 × 48 in landscape and must scale to 24 × 36 in.
+Poster size (owner, December 6): printed at 30 × 40 in. Ship two versions, 40 × 30 in landscape and 30 × 40 in portrait, with the same content; the portrait version puts the findings above the context.
 
 Not in scope: feature steering and sound (PRD v1 Stretch), a second monitor, cloud hosting of the live model, Gemma 3 270M results on the poster (they arrive after the fair; the poster names it as next work).
 
@@ -144,7 +144,7 @@ Not in scope: feature steering and sound (PRD v1 Stretch), a second monitor, clo
 | The run is interrupted again (update reboot, sleep) | No result | Every stage resumes from disk. **Pause Windows updates until December 11** (Settings, Windows Update, Pause). Keep plugged in, lid open. |
 | A failed gate reads as "it didn't work" | Weak technical-depth score | F3 written as a finding; F4 shows the method works; the pre-registration tag shows the bar was set first. |
 | Too many numbers on the poster | The reviewers' concern returns | Four findings, one figure each, sentences first. S6 pilot. |
-| Poster size unknown | Reprint | Confirm with organizers; design scales from 24 × 36 to 36 × 48 in. |
+| Real text longer than the fixture text | Poster body runs into the footer | The print script measures the layout and refuses to print on overlap. |
 | Hand labels not done | Grader claim unsupported | F6 states the gap; F1/F2 marked as automatic grading. |
 | Live 1B slow while other apps run | Timeouts, replay fallback | Close other apps at the fair. Rehearse live. |
 
@@ -160,6 +160,6 @@ Not in scope: feature steering and sound (PRD v1 Stretch), a second monitor, clo
 
 ## 12. Questions for you
 
-1. Poster size and format: does the fair supply a board or easel, and what size? (Needed by December 7.)
+1. ~~Poster size~~ Resolved: 30 × 40 in, both orientations. Still open: does the fair supply a board or easel?
 2. Can you hand-label 200 episodes on December 7? It takes about 30 minutes and backs F6.
 3. Pause Windows updates until after the fair? (Recommended; an update ended the run once.)

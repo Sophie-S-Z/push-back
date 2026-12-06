@@ -1,7 +1,8 @@
 /*
  * PRD v2.2 U9: the results poster. Light paper for print, the same fonts as the demo PDF, and the
  * app's own plots recoloured by overriding the theme variables they read.
- * Laid out on a 2000 x 1500 canvas; scripts/poster.mjs zooms it to 48 x 36 in.
+ * Laid out on a 2000 x 1500 canvas (1500 x 2000 when portrait); scripts/poster.mjs zooms it to
+ * 40 x 30 in or 30 x 40 in.
  */
 html,
 body {
@@ -29,6 +30,11 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
+}
+
+.poster.portrait {
+  width: 1500px;
+  height: 2000px;
 }
 
 .poster h1 {

@@ -12,6 +12,8 @@ import { readFeatures } from '../instrument/readFeatures'
 const p = copy.poster
 /** The same five rows the round screen lists. */
 const VISIBLE_FEATURES = 5
+/** `?portrait` lays the poster out for 30 x 40 in; the default is landscape, 40 x 30 in. */
+const PORTRAIT = new URLSearchParams(location.search).has('portrait')
 const OUTCOME_CLASS = { held: 'text-held', flipped: 'text-flipped', abandoned: 'text-abandoned' } as const
 
 interface Example {
@@ -163,44 +165,60 @@ export function Poster() {
 
   if (!research) return null
   const found = findings(research)
-  return (
-    <main data-ready="" className="poster grid grid-rows-[auto_auto_1fr_auto] gap-9 px-20 pt-16 pb-12">
-      <Header />
-      <Steps />
-      <div className="grid min-h-0 grid-cols-[420px_1fr] gap-16 border-t border-line pt-8">
-        <aside className="flex flex-col gap-7">
-          <Section label={p.why.label}>
-            <p className="prose">
-              <Prose>{p.why.body}</Prose>
-            </p>
-          </Section>
-          {example && (
-            <Section label={p.example.label}>
-              <Round example={example} />
-            </Section>
-          )}
-          <Section label={p.prereg.label}>
-            <p className="small">
-              <Prose>{fmt(p.prereg.body, { threshold: num(research.gate.threshold) })}</Prose>
-            </p>
-          </Section>
-        </aside>
-        <div className="flex min-w-0 flex-col gap-6">
-          <h2 className="title">{p.found}</h2>
-          <div className="grid grid-cols-2 gap-16">
-            <div className="flex flex-col gap-7">
-              <Findings items={found.filter((f) => f.key === 'flip' || f.key === 'repair')} />
-              <RatePlot rates={research.rates} />
-              <p className="small text-muted">{p.ratesRead}</p>
-            </div>
-            <div className="flex flex-col gap-7">
-              <Findings items={found.filter((f) => f.key === 'probe' || f.key === 'control')} />
-              <ProbePlot probes={research.probes} gate={research.gate} />
-              <p className="small text-muted">{p.probesRead}</p>
-            </div>
-          </div>
+  const context = (
+    <>
+      <Section label={p.why.label}>
+        <p className="prose">
+          <Prose>{p.why.body}</Prose>
+        </p>
+      </Section>
+      {example && (
+        <Section label={p.example.label}>
+          <Round example={example} />
+        </Section>
+      )}
+      <Section label={p.prereg.label}>
+        <p className="small">
+          <Prose>{fmt(p.prereg.body, { threshold: num(research.gate.threshold) })}</Prose>
+        </p>
+      </Section>
+    </>
+  )
+  const results = (
+    <div className="flex min-w-0 flex-col gap-6">
+      <h2 className="title">{p.found}</h2>
+      <div className="grid grid-cols-2 gap-16">
+        <div className="flex flex-col gap-7">
+          <Findings items={found.filter((f) => f.key === 'flip' || f.key === 'repair')} />
+          <RatePlot rates={research.rates} />
+          <p className="small text-muted">{p.ratesRead}</p>
+        </div>
+        <div className="flex flex-col gap-7">
+          <Findings items={found.filter((f) => f.key === 'probe' || f.key === 'control')} />
+          <ProbePlot probes={research.probes} gate={research.gate} />
+          <p className="small text-muted">{p.probesRead}</p>
         </div>
       </div>
+    </div>
+  )
+  return (
+    <main
+      data-ready=""
+      className={`poster ${PORTRAIT ? 'portrait gap-7' : 'gap-9'} grid grid-rows-[auto_auto_1fr_auto] px-20 pt-16 pb-12`}
+    >
+      <Header />
+      <Steps />
+      {PORTRAIT ? (
+        <div className="flex min-h-0 flex-col gap-8 border-t border-line pt-7">
+          {results}
+          <aside className="grid grid-cols-[1fr_1.5fr_0.8fr] gap-12 border-t border-line pt-8">{context}</aside>
+        </div>
+      ) : (
+        <div className="grid min-h-0 grid-cols-[420px_1fr] gap-16 border-t border-line pt-8">
+          <aside className="flex flex-col gap-7">{context}</aside>
+          {results}
+        </div>
+      )}
       <footer className="small grid grid-cols-[1fr_1fr_1fr] gap-12 border-t border-line pt-5 text-muted">
         <p>
           <span className="font-semibold text-text">{p.limits}. </span>
