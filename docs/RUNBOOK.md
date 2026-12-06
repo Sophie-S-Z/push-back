@@ -14,7 +14,7 @@ for the application form and for anyone who asks after the fair, not at the tabl
 Other commands run in PowerShell from the repository folder:
 
 ```powershell
-cd C:\Users\Sophi\OneDrive\Desktop\Projects\push-back
+cd C:\Users\Sophi\Projects\push-back
 ```
 
 ## Once, while online (before December 9)
