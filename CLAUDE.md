@@ -1,6 +1,7 @@
 # Push Back: agent rules
 
-- Read `.taskmaster/docs/prd.md` before each task. The PRD is the source of truth. Ask the owner when the PRD and the code disagree.
+- Read `docs/HANDOFF.md` first in a new session: current state, decisions and how to resume.
+- Read `.taskmaster/docs/prd.md` before each task, and `.taskmaster/docs/prd-v2.md` for the fair upgrades (it wins where they differ). The PRD is the source of truth. Ask the owner when the PRD and the code disagree.
 - Do not edit a directory that your workstream does not own (PRD 11.2, 12.2). `contracts/` and `web/src/ui/` are frozen after Phase 0; a change needs its own pull request, merged first by the lead.
 - Do not type a research number into the code or the interface text. Read each number from an artifact file. Fixture numbers are synthetic and stay in `contracts/fixtures/`.
 - Do not start Stretch work (FR-18, FR-19) before the owner approves it.
