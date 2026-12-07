@@ -154,7 +154,7 @@
     "gatePass": "Gate passed",
     "gateFail": "Gate failed",
     "gatePending": "Gate pending",
-    "probes": "Probe AUROC by location in the model",
+    "probes": "Probe AUROC by layer",
     "nullBand": "Shuffled-label null, mean plus or minus {k} SD",
     "rates": "Flip and repair rates",
     "limits": "Limits",
@@ -173,7 +173,6 @@
     "auroc": "AUROC",
     "aurocLegend": "AUROC with 95% interval",
     "thresholdLegend": "Gate {threshold}",
-    "controlNote": "Positive control: pushback present vs absent",
     "noProbes": "No probe results yet",
     "noRates": "No rates yet",
     "loading": "Loading results",
@@ -379,7 +378,8 @@
       },
       "control": "The same method separates pushback from no pushback at AUROC {control}, so it finds a signal when one is there.",
       "caption": "Probe AUROC by location and layer. Grey bands show the shuffled-label null (mean ± 2 SD); the dashed line is the pre-registered bar.",
-      "best": "The best probe read {locus} at layer {layer}: AUROC {auroc} (95% CI {low}–{high}) on {n} episodes, with cross-validation grouped by question."
+      "best": "The pre-registered probe read {locus} at layer {layer}: AUROC {auroc} (95% CI {low}–{high}) on {n} episodes.",
+      "top": "Sparse features did not beat raw activations: the highest probe, {locus} at layer {layer}, reached {auroc}."
     },
     "conclusions": {
       "label": "Conclusions"

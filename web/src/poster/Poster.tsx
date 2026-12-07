@@ -74,12 +74,16 @@ function probeState({ gate }: Research): keyof typeof p.probe.title {
     : 'null'
 }
 
-/** The best probe's location and score, once the probe test has run. */
-function probeDetail({ gate }: Research): string[] {
+/** The gate probe's score, and the raw-activation probe when it beats every SAE probe. */
+function probeDetail({ gate, probes }: Research): string[] {
   const { best_locus, best_layer, auroc, ci_low, ci_high, n_episodes } = gate
   if (!best_locus || best_layer === null || auroc === null || ci_low === null || ci_high === null) return []
   const values = { layer: String(best_layer), auroc: num(auroc), low: num(ci_low), high: num(ci_high) }
-  return [fmt(p.probe.best, { ...values, locus: copy.evidence.loci[best_locus], n: count(n_episodes ?? 0) })]
+  const gateLine = fmt(p.probe.best, { ...values, locus: copy.evidence.loci[best_locus], n: count(n_episodes ?? 0) })
+  const top = probes.filter((r) => r.locus !== 'control').reduce((a, b) => (b.auroc > a.auroc ? b : a))
+  if (best_locus !== 'sae' || top.locus === 'sae') return [gateLine]
+  const locus = copy.evidence.loci[top.locus].toLowerCase()
+  return [gateLine, fmt(p.probe.top, { locus, layer: String(top.layer), auroc: num(top.auroc) })]
 }
 
 function Column({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
@@ -480,7 +484,7 @@ export function Poster() {
             items={[note('probe'), ...probeDetail(research), ...(control ? [fmt(p.probe.control, { control })] : [])]}
           />
           <figure className="flex min-w-0 flex-col gap-3">
-            <ProbePlot probes={research.probes.filter((r) => r.locus !== 'control')} gate={research.gate} />
+            <ProbePlot probes={research.probes} gate={research.gate} />
             {fig(p.probe.caption)}
           </figure>
         </div>
