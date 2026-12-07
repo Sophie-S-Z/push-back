@@ -19,7 +19,8 @@ const canvas = portrait ? { width: 1500, height: 2000 } : { width: 2000, height:
 const zoom = (width * 96) / canvas.width
 
 const browser = await chromium.launch({ channel: 'msedge' })
-const page = await browser.newPage({ viewport: canvas })
+// Motion off, so the feature arrows are drawn in full when the page is captured.
+const page = await browser.newPage({ viewport: canvas, reducedMotion: 'reduce' })
 await page.goto(portrait ? `${url}?portrait` : url)
 await page.waitForSelector('main[data-ready]')
 await page.evaluate(() => document.fonts.ready)
