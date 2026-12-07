@@ -4,11 +4,11 @@ import { copy, fmt } from '../app/copy'
 import { num, percent, plain } from '../app/format'
 import { getPosterData, type StyleTest, type Summary } from '../app/staticApi'
 import type { FeatureItem, Outcome, RateRow, ReplayRecord, Research } from '../app/types'
-import demoQr from '../game/assets/demo-qr.svg'
 import { ProbePlot, RatePlot } from '../instrument/Evidence'
 import { type Finding, findings } from '../instrument/findings'
 import { Features } from '../instrument/MechanismPanel'
 import arms from './assets/columbia-arms.png'
+import repoQr from './assets/repo-qr.svg'
 
 const p = copy.poster
 const styleName = copy.standing.styles
@@ -119,15 +119,15 @@ function Caption({ kind, n, children }: { kind: string; n: number; children: Rea
   )
 }
 
-function Header({ title }: { title: string }) {
-  // Break the address after the host, never at the hyphen in its path.
-  const [host, ...path] = copy.attract.qrUrl.split('/')
+function Header() {
+  // Break the address after the host, so the path stays on one line under the code.
+  const [host, ...path] = p.codeUrl.split('/')
   return (
     <header className="grid grid-cols-[230px_1fr_230px] items-center gap-8">
       <figure className="flex flex-col items-center gap-2">
-        <img src={demoQr} alt="" className="block size-[170px]" />
+        <img src={repoQr} alt="" className="block size-[176px]" />
         <figcaption className="chart-text text-center leading-tight">
-          {p.play}
+          {p.code}
           <br />
           <span className="font-semibold">
             {host}/<br />
@@ -136,7 +136,7 @@ function Header({ title }: { title: string }) {
         </figcaption>
       </figure>
       <div className="flex flex-col items-center gap-3 text-center">
-        <h1>{title}</h1>
+        <h1>{p.title}</h1>
         <p className="authors">
           {p.author}
           <sup>1</sup>
@@ -145,7 +145,7 @@ function Header({ title }: { title: string }) {
           <sup>1</sup>
           {p.affiliation}
           <span className="ml-10">
-            {p.code}: <span className="font-semibold">{p.codeUrl}</span>
+            {p.play}: <span className="font-semibold">{copy.attract.qrUrl}</span>
           </span>
         </p>
       </div>
@@ -528,7 +528,7 @@ export function Poster() {
 
   return (
     <main data-ready="" className={`poster ${PORTRAIT ? 'portrait' : ''} flex flex-col gap-6 px-10 pt-8 pb-10`}>
-      <Header title={fmt(p.title, h)} />
+      <Header />
       {PORTRAIT ? (
         <div className="grid min-h-0 flex-1 grid-cols-[800px_1fr] gap-6">
           <div className="flex min-h-0 flex-col gap-6">
