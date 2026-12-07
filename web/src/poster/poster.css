@@ -1,7 +1,7 @@
 /*
  * PRD v2.2 U9: the results poster. White paper, one sans family with tabular figures, one accent,
  * and the app's own plots recoloured by overriding the theme variables they read.
- * Laid out on a 2000 x 1500 canvas (1650 x 2200 when portrait); scripts/poster.mjs zooms it to
+ * Laid out on a 2200 x 1650 canvas (1800 x 2400 when portrait); scripts/poster.mjs zooms it to
  * 40 x 30 in or 30 x 40 in.
  */
 html,
@@ -24,8 +24,8 @@ body {
   --color-accent: #1d4f91;
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --font-mono: var(--font-sans);
-  width: 2000px;
-  height: 1500px;
+  width: 2200px;
+  height: 1650px;
   overflow: hidden;
   background: var(--color-bg);
   color: var(--color-text);
@@ -34,8 +34,8 @@ body {
 }
 
 .poster.portrait {
-  width: 1650px;
-  height: 2200px;
+  width: 1800px;
+  height: 2400px;
 }
 
 /* The app sets labels in uppercase mono for a dark screen; on paper they read as plain sans. */
@@ -46,6 +46,12 @@ body {
   letter-spacing: 0;
   font-size: 16px;
   white-space: nowrap;
+}
+
+/* Acronyms stay full capitals on paper; small capitals read as a different font. */
+.poster abbr {
+  font-variant-caps: normal;
+  letter-spacing: 0;
 }
 
 .poster .type-label {

@@ -11,11 +11,11 @@ if (!url || !inches || !pdf) {
   process.exit(1)
 }
 
-// Landscape is laid out on 2000 x 1500 CSS px, portrait on 1650 x 2200 so its narrower columns
-// wrap less; both are 3:4 and print at 96 px per inch after the zoom.
+// Landscape is laid out on 2200 x 1650 CSS px, portrait on 1800 x 2400; both are 3:4 and print at
+// 96 px per inch after the zoom, so 18 px text prints at about 22 pt.
 const [width, height] = inches
 const portrait = height > width
-const canvas = portrait ? { width: 1650, height: 2200 } : { width: 2000, height: 1500 }
+const canvas = portrait ? { width: 1800, height: 2400 } : { width: 2200, height: 1650 }
 const zoom = (width * 96) / canvas.width
 
 const browser = await chromium.launch({ channel: 'msedge' })

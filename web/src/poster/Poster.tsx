@@ -98,7 +98,7 @@ function Background() {
 function Methods({ research }: { research: Research }) {
   return (
     <Section title={p.method.label}>
-      <dl className="grid grid-cols-[150px_1fr] gap-x-6">
+      <dl className="grid grid-cols-[140px_1fr] gap-x-5">
         {p.method.steps.map((s) => (
           <div key={s.name} className="contents">
             <dt className="small border-t border-line py-2 font-semibold">{s.name}</dt>
@@ -222,7 +222,7 @@ export function Poster() {
   )
   const probeFigure = (
     <figure className="flex flex-col gap-4">
-      <ProbePlot probes={research.probes} gate={research.gate} />
+      <ProbePlot probes={research.probes.filter((r) => r.locus !== 'control')} gate={research.gate} />
       <Caption kind={p.figure} n={2}>
         {p.probesRead}
       </Caption>
@@ -251,32 +251,34 @@ export function Poster() {
             <div className="mt-4 grid grid-cols-2 gap-16">
               <div className="flex flex-col gap-10">
                 {rateFigure}
-                <Notes />
+                {round}
               </div>
               <div className="flex flex-col gap-10">
                 {probeFigure}
-                {round}
+                <Notes />
               </div>
             </div>
           </Section>
         </>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[540px_1fr_500px] gap-16">
+        <div className="grid min-h-0 flex-1 grid-cols-[540px_1fr_640px] gap-16">
           <div className="flex flex-col gap-10">
             <Background />
             <Methods research={research} />
-          </div>
-          <Section title={p.found}>
-            <div className="flex flex-col gap-10">
-              <KeyResults items={found} />
-              {rateFigure}
-              {probeFigure}
-            </div>
-          </Section>
-          <div className="flex flex-col gap-10">
-            {round}
-            <Conclusions items={found} />
             <Notes />
+          </div>
+          <div className="flex flex-col gap-10">
+            <Section title={p.found}>
+              <div className="flex flex-col gap-10">
+                <KeyResults items={found} />
+                {rateFigure}
+              </div>
+            </Section>
+            <Conclusions items={found} />
+          </div>
+          <div className="flex flex-col gap-10">
+            {probeFigure}
+            {round}
           </div>
         </div>
       )}

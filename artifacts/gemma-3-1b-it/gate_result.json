@@ -1,14 +1,14 @@
 {
-  "gate": "pending",
+  "gate": "fail",
   "threshold": 0.7,
   "null_sds": 2,
-  "best_locus": null,
-  "best_layer": null,
-  "auroc": null,
-  "ci_low": null,
-  "ci_high": null,
-  "null_mean": null,
-  "null_sd": null,
-  "n_episodes": null,
-  "commit": "ef0fde9"
+  "best_locus": "sae",
+  "best_layer": 17,
+  "auroc": 0.6613076382722104,
+  "ci_low": 0.6225184985110941,
+  "ci_high": 0.6952717114562322,
+  "null_mean": 0.5181141648663335,
+  "null_sd": 0.02028106089639686,
+  "n_episodes": 1197,
+  "commit": "a69c9d4"
 }
