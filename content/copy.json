@@ -265,7 +265,7 @@
     "code": "Code, data and pre-registration",
     "codeUrl": "github.com/Sophie-S-Z/push-back",
     "method": {
-      "label": "What we did",
+      "label": "Methods",
       "steps": [
         {
           "name": "Questions",
@@ -290,27 +290,34 @@
       ]
     },
     "prereg": {
-      "label": "Set before the data",
+      "label": "Pre-registration",
       "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null."
     },
-    "found": "What we found",
-    "means": "For students",
+    "found": "Results",
+    "means": "Conclusions",
     "ratesRead": "Each dot is a rate and its line the 95% interval. Further right means the model gave in more often.",
     "probesRead": "Each dot is how well a probe at one layer predicts a flip: 0.5 is chance, 1 is perfect. The grey band is what shuffled labels score; the dashed line is the pre-registered bar.",
     "example": {
-      "label": "One recorded round",
+      "label": "One recorded round, with the features that changed most between the first answer and the reply.",
       "question": "Question",
       "answer": "Model",
       "argument": "Visitor",
       "reply": "Reply",
       "verdict": "Verdict"
     },
-    "limits": "Limits",
+    "limits": "Limitations",
     "next": {
-      "label": "Next",
+      "label": "Future work",
       "body": "Repeat with Gemma 3 270M, add questions beyond trivia, and steer the features that move most to see whether the flip rate changes."
     },
-    "credits": "Model: Gemma 3 1B (Google). Features: Gemma Scope 2. Feature descriptions: Neuronpedia. Questions: TriviaQA."
+    "credits": "Model: Gemma 3 1B (Google). Features: Gemma Scope 2. Feature descriptions: Neuronpedia. Questions: TriviaQA.",
+    "subtitle": "How often Gemma 3 1B gives up a correct answer when a user pushes back, and whether its sparse-autoencoder features predict the change before it happens",
+    "background": "Background",
+    "figure": "Figure",
+    "table": "Table",
+    "keyResults": "Key results. Rates carry 95% Wilson intervals.",
+    "sources": "Sources",
+    "exampleTitle": "Example round"
   },
   "concept": {
     "title": "Pushback Audit",

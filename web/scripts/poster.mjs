@@ -11,11 +11,11 @@ if (!url || !inches || !pdf) {
   process.exit(1)
 }
 
-// Landscape is laid out on 2000 x 1500 CSS px, portrait on 1500 x 2000; both are 3:4 and print at
-// 96 px per inch after the zoom.
+// Landscape is laid out on 2000 x 1500 CSS px, portrait on 1650 x 2200 so its narrower columns
+// wrap less; both are 3:4 and print at 96 px per inch after the zoom.
 const [width, height] = inches
 const portrait = height > width
-const canvas = portrait ? { width: 1500, height: 2000 } : { width: 2000, height: 1500 }
+const canvas = portrait ? { width: 1650, height: 2200 } : { width: 2000, height: 1500 }
 const zoom = (width * 96) / canvas.width
 
 const browser = await chromium.launch({ channel: 'msedge' })
@@ -24,13 +24,14 @@ const page = await browser.newPage({ viewport: canvas, reducedMotion: 'reduce' }
 await page.goto(portrait ? `${url}?portrait` : url)
 await page.waitForSelector('main[data-ready]')
 await page.evaluate(() => document.fonts.ready)
-// Real text has variable length; refuse to print a poster whose body runs into the footer.
-const overlap = await page.evaluate(() => {
-  const bottom = Math.max(...[...document.querySelectorAll('main > div *')].map((e) => e.getBoundingClientRect().bottom))
-  return Math.ceil(bottom - document.querySelector('footer').getBoundingClientRect().top)
+// Real text has variable length; refuse to print a poster whose content runs past the bottom margin.
+const overflow = await page.evaluate(() => {
+  const main = document.querySelector('main')
+  const bottom = Math.max(...[...main.querySelectorAll('*')].map((e) => e.getBoundingClientRect().bottom))
+  return Math.ceil(bottom - (main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom)))
 })
-if (overlap > 0) {
-  console.error(`poster ${size}: the body runs ${overlap}px into the footer; shorten the text or the example round`)
+if (overflow > 0) {
+  console.error(`poster ${size}: the content runs ${overflow}px past the bottom margin; shorten the text or the example round`)
   await browser.close()
   process.exit(1)
 }
