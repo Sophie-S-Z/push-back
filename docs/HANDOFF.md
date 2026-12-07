@@ -35,6 +35,9 @@ will give up a correct answer? Later venue: an ICLR workshop.
   shuffled null but below 0.70, and a dense-residual probe (layer 13, 0.69) does no better. The
   positive control (pushback versus no pushback) reaches 1.00.
   `summary.json` holds the screening funnel, flips per question and concession rates for the poster.
+  The TriviaQA sample holds 7 questions twice, so the 300 right answers cover 293 distinct questions.
+  Grouped cross-validation keeps each repeat in one fold, and dropping the repeats moves no rate by
+  more than half a point. A fresh run should dedupe questions by `qid` before screening.
 - **Fix rounds:** built and tested. The committed `turn1.json` has no `fix_questions` yet, so the
   server serves a hold round when a fix round is asked for, until `prepare` output is committed.
 - **Evidence screen:** findings across the top, probe plot left, rate plot, hypothesis and limits

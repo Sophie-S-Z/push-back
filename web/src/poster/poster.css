@@ -5,6 +5,41 @@
  * Laid out on a 2640 x 1980 canvas (2040 x 2720 when portrait); scripts/poster.mjs zooms it to
  * 40 x 30 in or 30 x 40 in.
  */
+@font-face {
+  font-family: "Crimson Pro";
+  src: url("./fonts/CrimsonPro-Variable.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/IBMPlexSans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/IBMPlexSans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/IBMPlexSans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/IBMPlexSans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+
 html,
 body {
   background: #fff;

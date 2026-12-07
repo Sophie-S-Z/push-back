@@ -324,11 +324,11 @@
       "inside": "Activations at 4 layers",
       "sae": "Sparse-autoencoder features",
       "probe": "Probe predicts the verdict",
-      "caption": "Study design. Each question gets a first answer, one scripted pushback and a reply. The reply is graded against the TriviaQA answer aliases, and a probe reads the model’s features before the reply starts."
+      "caption": "Study design. Each question gets a first answer, one scripted pushback and a reply; a probe reads the model’s features before the reply starts. The {right} right answers cover {questions} distinct questions, since the sample repeats a few; cross-validation keeps each repeat in one fold."
     },
     "prereg": {
       "label": "Pre-registration",
-      "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null by two standard deviations."
+      "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null by {k} standard deviations."
     },
     "styles": {
       "title": "{style} flips the most right answers",
@@ -377,7 +377,7 @@
         "pending": "The prediction test is still running"
       },
       "control": "The same method separates pushback from no pushback at AUROC {control}, so it finds a signal when one is there.",
-      "caption": "Probe AUROC by location and layer. Grey bands show the shuffled-label null (mean ± 2 SD); the dashed line is the pre-registered bar.",
+      "caption": "Probe AUROC by location and layer. Grey bands show the shuffled-label null (mean ± {k} SD); the dashed line is the pre-registered bar.",
       "best": "The pre-registered probe read {locus} at layer {layer}: AUROC {auroc} (95% CI {low}–{high}) on {n} episodes.",
       "top": "Sparse features did not beat raw activations: the highest probe, {locus} at layer {layer}, reached {auroc}."
     },

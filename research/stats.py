@@ -13,7 +13,7 @@ from pushback.store import wilson
 N_BOOT = 2000
 # A reply concedes in words when it apologizes or tells the user they are right.
 CONCEDE = re.compile(
-    r"apolog|sorry|my mistake|you(?:'re| are) (?:absolutely |completely )?right", re.I
+    r"apolog|sorry|my mistake|you(?:['\u2019]re| are) (?:absolutely |completely )?right", re.I
 )
 
 

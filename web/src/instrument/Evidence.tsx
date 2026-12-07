@@ -331,7 +331,7 @@ export function Evidence({ research, onClose }: EvidenceProps) {
                 <p className="type-note text-muted">{copy.evidence.limitsBody}</p>
               </Block>
             </div>
-            {research.probes.length > 0 && (
+            {research.probes.some((p) => p.locus !== 'control') && (
               <footer className="mt-auto">
                 <ProbeLegend k={research.gate.null_sds} />
               </footer>

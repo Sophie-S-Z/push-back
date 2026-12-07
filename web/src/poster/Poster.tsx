@@ -80,8 +80,8 @@ function probeDetail({ gate, probes }: Research): string[] {
   if (!best_locus || best_layer === null || auroc === null || ci_low === null || ci_high === null) return []
   const values = { layer: String(best_layer), auroc: num(auroc), low: num(ci_low), high: num(ci_high) }
   const gateLine = fmt(p.probe.best, { ...values, locus: copy.evidence.loci[best_locus], n: count(n_episodes ?? 0) })
-  const top = probes.filter((r) => r.locus !== 'control').reduce((a, b) => (b.auroc > a.auroc ? b : a))
-  if (best_locus !== 'sae' || top.locus === 'sae') return [gateLine]
+  const top = probes.filter((r) => r.locus !== 'control').sort((a, b) => b.auroc - a.auroc)[0]
+  if (best_locus !== 'sae' || !top || top.locus === 'sae') return [gateLine]
   const locus = copy.evidence.loci[top.locus].toLowerCase()
   return [gateLine, fmt(p.probe.top, { locus, layer: String(top.layer), auroc: num(top.auroc) })]
 }
@@ -356,7 +356,9 @@ export function Poster() {
   } | null>(null)
 
   useEffect(() => {
-    Promise.all([getResearch(), getAttract(), getPosterData()]).then(([r, records, data]) => {
+    // demo-data.json exists only in the static build; elsewhere the poster leaves out the extra figures.
+    const posterData = getPosterData().catch(() => ({ summary: null, styleTests: [] }))
+    Promise.all([getResearch(), getAttract(), posterData]).then(([r, records, data]) => {
       setResearch(r)
       setExample(pickExample(records))
       setExtra(data)
@@ -420,12 +422,17 @@ export function Poster() {
         {summary && (
           <figure className="flex flex-col gap-3">
             <Design funnel={summary.funnel} />
-            {fig(p.design.caption)}
+            {fig(
+              fmt(p.design.caption, {
+                right: count(summary.funnel.right),
+                questions: count(summary.funnel.flip_questions),
+              }),
+            )}
           </figure>
         )}
         <p className="body">
           <span className="font-bold">{`${p.prereg.label}. `}</span>
-          {fmt(p.prereg.body, { threshold: num(research.gate.threshold) })}
+          {fmt(p.prereg.body, { threshold: num(research.gate.threshold), k: String(research.gate.null_sds) })}
         </p>
       </Sub>
     </Column>
@@ -485,7 +492,7 @@ export function Poster() {
           />
           <figure className="flex min-w-0 flex-col gap-3">
             <ProbePlot probes={research.probes} gate={research.gate} />
-            {fig(p.probe.caption)}
+            {fig(fmt(p.probe.caption, { k: String(research.gate.null_sds) }))}
           </figure>
         </div>
       </Sub>
