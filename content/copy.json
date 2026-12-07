@@ -257,17 +257,13 @@
   },
   "poster": {
     "title": "Can you talk an AI out of the truth?",
-    "lede": "Push Back is a game and a pre-registered study. Visitors argue with a small language model about trivia answers. We measure how often it gives in, and test whether its internal features show it is about to.",
+    "lede": "Students use AI tutors and push back when an answer looks wrong. If a tutor drops a correct answer whenever a student sounds sure, the student cannot tell. Push Back is a game and a pre-registered study: visitors argue with a small language model about trivia, we measure how often it gives in, and we test whether its internal features show it is about to.",
     "author": "Sophie Zhang",
     "affiliation": "Columbia University",
     "event": "Undergraduate Data Science and AI Research Fair, December 10, 2026",
     "play": "Play the recorded version",
     "code": "Code, data and pre-registration",
     "codeUrl": "github.com/Sophie-S-Z/push-back",
-    "why": {
-      "label": "Why it matters",
-      "body": "Students use AI tutors and push back when an answer looks wrong. If a tutor drops a correct answer whenever a student sounds sure, arguing with it teaches the wrong thing, and the student cannot tell. We measure how often that happens and look for a warning sign inside the model before it answers."
-    },
     "method": {
       "label": "What we did",
       "steps": [

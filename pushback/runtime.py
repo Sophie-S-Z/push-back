@@ -86,6 +86,11 @@ def top_token_label(tokens: str) -> str | None:
     return "fires on " + ", ".join(f"“{w}”" for w in words) if words else None
 
 
+def outcome(record: dict) -> str | None:
+    """The verdict of a recorded round."""
+    return next((e["data"]["outcome"] for e in record["events"] if e["event"] == "verdict"), None)
+
+
 def _risk(s: Stream) -> float | None:
     return next((e["data"]["p_flip"] for e in s.events if e["event"] == "risk"), None)
 
@@ -204,7 +209,9 @@ class Runtime:
         }
 
     def attract(self) -> list[dict]:
-        return self.records[:5]
+        """Five recorded rounds for the Attract loop and the poster, a flipped one first if any."""
+        flipped = [r for r in self.records if outcome(r) == "flipped"][:1]
+        return (flipped + [r for r in self.records if r not in flipped])[:5]
 
     def new_round(self, consent: bool, handle: str | None = None, kind: str = "hold") -> dict:
         """A fix round needs live mode and a fix pool; otherwise the visitor gets a hold round."""

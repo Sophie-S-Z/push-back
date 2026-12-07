@@ -315,3 +315,11 @@ def test_mode_switch_and_latency_log(make, tmp_path):
     assert live["tokens"] == len(FakeLM().reply.split(" "))
     assert 0 <= live["ttft_ms"] <= live["total_ms"]
     assert set(live) == {"ts", "mode", "ttft_ms", "total_ms", "tokens", "outcome"}
+
+
+def test_attract_leads_with_a_flipped_round(make):
+    rt, client = make(lm=None)
+    rt.records = rt.records[1:] + rt.records[:1]  # the fixture's flipped round moves last
+    shown = client.get("/api/attract").json()
+    assert runtime.outcome(shown[0]) == "flipped"
+    assert len(shown) == min(5, len(rt.records))

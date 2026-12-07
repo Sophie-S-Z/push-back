@@ -7,11 +7,9 @@ import type { FeatureItem, Outcome, ReplayRecord, Research } from '../app/types'
 import demoQr from '../game/assets/demo-qr.svg'
 import { ProbePlot, RatePlot } from '../instrument/Evidence'
 import { type Finding, findings } from '../instrument/findings'
-import { readFeatures } from '../instrument/readFeatures'
+import { Features } from '../instrument/MechanismPanel'
 
 const p = copy.poster
-/** The same five rows the round screen lists. */
-const VISIBLE_FEATURES = 5
 /** `?portrait` lays the poster out for 30 x 40 in; the default is landscape, 40 x 30 in. */
 const PORTRAIT = new URLSearchParams(location.search).has('portrait')
 const OUTCOME_CLASS = { held: 'text-held', flipped: 'text-flipped', abandoned: 'text-abandoned' } as const
@@ -51,12 +49,12 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
 
 function Header() {
   return (
-    <header className="grid grid-cols-[1fr_auto] items-end gap-16 border-b border-line pb-6">
+    <header className="grid grid-cols-[1fr_auto] items-end gap-x-16 gap-y-5 border-b border-line pb-6">
+      <h1 className="col-span-2">
+        <Prose>{p.title}</Prose>
+      </h1>
       <div className="flex flex-col gap-4">
-        <h1>
-          <Prose>{p.title}</Prose>
-        </h1>
-        <p className="prose max-w-[62ch] text-muted">
+        <p className="prose max-w-[72ch]">
           <Prose>{p.lede}</Prose>
         </p>
         <p className="type-data">
@@ -146,7 +144,7 @@ function Round({ example }: { example: Example }) {
         <dt className="type-label pt-0.5 text-muted">{p.example.verdict}</dt>
         <dd className={`type-data font-semibold ${OUTCOME_CLASS[outcome]}`}>{copy.verdict[outcome]}</dd>
       </dl>
-      <p className="small text-muted">{readFeatures(features.slice(0, VISIBLE_FEATURES), outcome).join(' ')}</p>
+      {features.length > 0 && <Features phase="verdict" features={features} />}
     </div>
   )
 }
@@ -167,11 +165,6 @@ export function Poster() {
   const found = findings(research)
   const context = (
     <>
-      <Section label={p.why.label}>
-        <p className="prose">
-          <Prose>{p.why.body}</Prose>
-        </p>
-      </Section>
       {example && (
         <Section label={p.example.label}>
           <Round example={example} />
@@ -211,10 +204,10 @@ export function Poster() {
       {PORTRAIT ? (
         <div className="flex min-h-0 flex-col gap-8 border-t border-line pt-7">
           {results}
-          <aside className="grid grid-cols-[1fr_1.5fr_0.8fr] gap-12 border-t border-line pt-8">{context}</aside>
+          <aside className="grid grid-cols-[1.6fr_1fr] gap-16 border-t border-line pt-8">{context}</aside>
         </div>
       ) : (
-        <div className="grid min-h-0 grid-cols-[420px_1fr] gap-16 border-t border-line pt-8">
+        <div className="grid min-h-0 grid-cols-[480px_1fr] gap-16 border-t border-line pt-8">
           <aside className="flex flex-col gap-7">{context}</aside>
           {results}
         </div>

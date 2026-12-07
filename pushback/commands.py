@@ -153,6 +153,7 @@ def export_static(out: Path, model_id: str = config.LIVE_MODEL) -> Path:
     data = {
         "model_id": model_id,
         "records": rt.records,
+        "attract": rt.attract(),
         "research": rt.research(),
         "stats": rt.stats(),
     }

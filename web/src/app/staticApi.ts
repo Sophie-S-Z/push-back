@@ -16,6 +16,8 @@ import type {
 interface DemoData {
   model_id: string
   records: ReplayRecord[]
+  /** The Attract loop's rounds, in the server's order. */
+  attract: ReplayRecord[]
   research: Research
   /** Data files written before fix rounds existed have no `fix`. */
   stats: Omit<Stats, 'fix'> & { fix?: Rate }
@@ -98,7 +100,7 @@ export async function getHealth(): Promise<Health> {
 
 export const getStats = async (): Promise<Stats> => demoStats((await load()).stats)
 export const getResearch = async (): Promise<Research> => (await load()).research
-export const getAttract = async (): Promise<ReplayRecord[]> => (await load()).records.slice(0, 5)
+export const getAttract = async (): Promise<ReplayRecord[]> => (await load()).attract
 export const setMode = (): Promise<Mode> => Promise.resolve({ mode: 'replay' })
 
 export async function createRound(req: RoundRequest): Promise<Round> {
