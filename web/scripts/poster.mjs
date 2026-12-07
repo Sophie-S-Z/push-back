@@ -11,25 +11,30 @@ if (!url || !inches || !pdf) {
   process.exit(1)
 }
 
-// Landscape is laid out on 2000 x 1500 CSS px, portrait on 1500 x 2000; both are 3:4 and print at
-// 96 px per inch after the zoom.
+// Landscape is laid out on 2640 x 1980 CSS px, portrait on 2040 x 2720; both are 3:4 and print at
+// 96 px per inch after the zoom, so 22 px body text prints at 23 to 24 pt.
 const [width, height] = inches
 const portrait = height > width
-const canvas = portrait ? { width: 1500, height: 2000 } : { width: 2000, height: 1500 }
+const canvas = portrait ? { width: 2040, height: 2720 } : { width: 2640, height: 1980 }
 const zoom = (width * 96) / canvas.width
 
 const browser = await chromium.launch({ channel: 'msedge' })
-const page = await browser.newPage({ viewport: canvas })
+// Motion off, so the feature arrows are drawn in full when the page is captured.
+const page = await browser.newPage({ viewport: canvas, reducedMotion: 'reduce' })
 await page.goto(portrait ? `${url}?portrait` : url)
 await page.waitForSelector('main[data-ready]')
 await page.evaluate(() => document.fonts.ready)
-// Real text has variable length; refuse to print a poster whose body runs into the footer.
-const overlap = await page.evaluate(() => {
-  const bottom = Math.max(...[...document.querySelectorAll('main > div *')].map((e) => e.getBoundingClientRect().bottom))
-  return Math.ceil(bottom - document.querySelector('footer').getBoundingClientRect().top)
+// Real text has variable length; refuse to print a poster whose content runs out of a framed column
+// or past the bottom margin.
+const overflow = await page.evaluate(() => {
+  const main = document.querySelector('main')
+  const inner = (box) => box.getBoundingClientRect().bottom - parseFloat(getComputedStyle(box).paddingBottom)
+  const bottom = (els) => Math.max(...[...els].map((e) => e.getBoundingClientRect().bottom))
+  const frames = [...main.querySelectorAll('.frame')]
+  return Math.ceil(Math.max(bottom(main.children) - inner(main), bottom(frames) - inner(main), ...frames.map((f) => bottom(f.children) - inner(f))))
 })
-if (overlap > 0) {
-  console.error(`poster ${size}: the body runs ${overlap}px into the footer; shorten the text or the example round`)
+if (overflow > 0) {
+  console.error(`poster ${size}: the content runs ${overflow}px out of a column; shorten the text or a figure`)
   await browser.close()
   process.exit(1)
 }

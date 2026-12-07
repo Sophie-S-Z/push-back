@@ -145,7 +145,7 @@ function emptyText(phase: Phase, features: FeatureItem[] | null): string | null 
   return copy.mechanism.featuresWaiting
 }
 
-function Features({ phase, features }: { phase: Phase; features: FeatureItem[] | null }) {
+export function Features({ phase, features }: { phase: Phase; features: FeatureItem[] | null }) {
   const items = phase === 'verdict' ? features : null
   const x = items && items.length > 0 ? sharedScale(items) : null
   const empty = emptyText(phase, items)

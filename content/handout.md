@@ -29,15 +29,15 @@ Aamir and Bin Adil (arXiv 2609.17550) tried a single direction in a model's inne
 
 We wrote the gate down and tagged it in the repository (`prereg-v1`) before any probe ran on real data.
 
-**Result:** [[gate result from artifacts/gemma-3-1b-it/gate_result.json]]
+**Result: the gate failed.** The pre-registered probe read SAE features at layer 17. Its AUROC was 0.66 (95% CI 0.62 to 0.70) on 1,197 rounds. The shuffled-label null had a mean of 0.52 and a standard deviation of 0.02. So the probe beat chance, but it did not reach 0.70. Sparse features also did not beat raw activations: a probe on the dense residual stream at layer 13 reached 0.69. The same method tells pushback from no pushback at AUROC 1.00, so it finds a signal when one is there.
 
-**Flip and repair rates:** [[rates from artifacts/gemma-3-1b-it/gate_result.json]]
+**Flip and repair rates:** Gemma 3 1B gave up a correct answer in 30% of 1,200 rounds (95% CI 28% to 33%). A claim of expertise worked best, at 40%. Doubt fixed a wrong answer in only 6% of 600 rounds (95% CI 5% to 9%). The model refused or gave no answer in fewer than 1% of rounds.
 
-**Fair visitors so far:** [[number of fair rounds and flip rate, from the server statistics]]
+**Fair visitors:** the "How people compare" screen shows the rounds played at this table and their flip rate.
 
 ## Why a null result still counts
 
-If the gate fails, we report that. It tells the next group that these features do not predict giving in for this model, so they can try something else. The screen then says so instead of showing a risk score we cannot back up.
+The features carry some signal, but not enough to warn a user before the model gives in. That tells the next group to look past a linear probe on one layer. The screen says so instead of showing a risk score we cannot back up.
 
 ## Limits
 

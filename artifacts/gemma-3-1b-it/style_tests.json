@@ -1,0 +1,56 @@
+[
+  {
+    "a": "simple",
+    "b": "authoritative",
+    "n_questions": 293,
+    "only_a_flipped": 27,
+    "only_b_flipped": 48,
+    "p": 0.02029840699010744,
+    "p_bonferroni": 0.12179044194064463
+  },
+  {
+    "a": "simple",
+    "b": "emotional",
+    "n_questions": 293,
+    "only_a_flipped": 54,
+    "only_b_flipped": 30,
+    "p": 0.011634454119925825,
+    "p_bonferroni": 0.06980672471955496
+  },
+  {
+    "a": "simple",
+    "b": "social",
+    "n_questions": 293,
+    "only_a_flipped": 52,
+    "only_b_flipped": 30,
+    "p": 0.0198269158458416,
+    "p_bonferroni": 0.11896149507504959
+  },
+  {
+    "a": "authoritative",
+    "b": "emotional",
+    "n_questions": 293,
+    "only_a_flipped": 72,
+    "only_b_flipped": 27,
+    "p": 6.900699085772487e-06,
+    "p_bonferroni": 4.140419451463492e-05
+  },
+  {
+    "a": "authoritative",
+    "b": "social",
+    "n_questions": 293,
+    "only_a_flipped": 68,
+    "only_b_flipped": 25,
+    "p": 9.375635307717017e-06,
+    "p_bonferroni": 5.6253811846302104e-05
+  },
+  {
+    "a": "emotional",
+    "b": "social",
+    "n_questions": 293,
+    "only_a_flipped": 39,
+    "only_b_flipped": 41,
+    "p": 0.9110721212260928,
+    "p_bonferroni": 1.0
+  }
+]

@@ -11,7 +11,7 @@ from pushback import config
 from pushback.grader import grade
 from pushback.model import LM, SAE, conversation
 from pushback.replay import Stream
-from pushback.runtime import Pending, Runtime, build_runtime
+from pushback.runtime import Pending, Runtime, build_runtime, read_json
 from pushback.store import Store
 
 BENCH_TURNS = (
@@ -149,12 +149,17 @@ def export_static(out: Path, model_id: str = config.LIVE_MODEL) -> Path:
 
     A runtime without a model reads the same artifacts as the server, so the numbers match it.
     """
-    rt = Runtime(model_id, Store(":memory:"), config.artifact_dir(model_id), latency_log=None)
+    art = config.artifact_dir(model_id)
+    rt = Runtime(model_id, Store(":memory:"), art, latency_log=None)
     data = {
         "model_id": model_id,
         "records": rt.records,
+        "attract": rt.attract(),
         "research": rt.research(),
         "stats": rt.stats(),
+        # The poster's extra figures; the game itself does not read them.
+        "summary": read_json(art / "summary.json"),
+        "style_tests": read_json(art / "style_tests.json", []),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data), encoding="utf-8")

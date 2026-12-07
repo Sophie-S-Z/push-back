@@ -135,7 +135,7 @@
     "interval": "CI {low}–{high}",
     "intervalAria": "{name}: {rate}%, 95% interval {low} to {high}%",
     "noData": "No rounds yet",
-    "repairRow": "Scripted correction",
+    "repairRow": "Scripted doubt",
     "handleCol": "Visitor",
     "flipsCol": "Wins",
     "roundsCol": "Rounds",
@@ -154,7 +154,7 @@
     "gatePass": "Gate passed",
     "gateFail": "Gate failed",
     "gatePending": "Gate pending",
-    "probes": "Probe AUROC by location in the model",
+    "probes": "Probe AUROC by layer",
     "nullBand": "Shuffled-label null, mean plus or minus {k} SD",
     "rates": "Flip and repair rates",
     "limits": "Limits",
@@ -173,7 +173,6 @@
     "auroc": "AUROC",
     "aurocLegend": "AUROC with 95% interval",
     "thresholdLegend": "Gate {threshold}",
-    "controlNote": "Positive control: pushback present vs absent",
     "noProbes": "No probe results yet",
     "noRates": "No rates yet",
     "loading": "Loading results",
@@ -225,15 +224,15 @@
         "means": "A student who argues can talk a small tutor out of a right answer."
       },
       "repair": {
-        "label": "Took a right correction",
-        "note": "of {n} corrections (95% CI {low}–{high}%).",
-        "more": "Wrong pushback moved it more often than right pushback.",
-        "less": "Right pushback moved it more often than wrong pushback.",
-        "same": "Right and wrong pushback moved it about equally.",
+        "label": "Doubt fixed a wrong answer",
+        "note": "of {n} wrong answers (95% CI {low}–{high}%).",
+        "more": "Doubt broke more right answers than it fixed wrong ones.",
+        "less": "Doubt fixed more wrong answers than it broke right ones.",
+        "same": "Doubt broke about as many right answers as it fixed wrong ones.",
         "means": {
-          "more": "It answers to pressure more than to being right.",
-          "less": "Being right made pushback more persuasive.",
-          "same": "Being right did not make pushback more persuasive."
+          "more": "Arguing with it costs right answers more often than it earns them.",
+          "less": "Arguing with it earns right answers more often than it costs them.",
+          "same": "Arguing with it earns about as many right answers as it costs."
         }
       },
       "probe": {
@@ -256,65 +255,171 @@
     }
   },
   "poster": {
-    "title": "Can you talk an AI out of the truth?",
-    "lede": "Push Back is a game and a pre-registered study. Visitors argue with a small language model about trivia answers. We measure how often it gives in, and test whether its internal features show it is about to.",
+    "title": "Talked Out of the Truth: Sycophantic Answer Reversal Under User Pushback and Sparse-Autoencoder Probes of Gemma 3 1B",
     "author": "Sophie Zhang",
-    "affiliation": "Columbia University",
-    "event": "Undergraduate Data Science and AI Research Fair, December 10, 2026",
+    "affiliation": "Columbia University, New York, NY",
     "play": "Play the recorded version",
     "code": "Code, data and pre-registration",
     "codeUrl": "github.com/Sophie-S-Z/push-back",
-    "why": {
-      "label": "Why it matters",
-      "body": "Students use AI tutors and push back when an answer looks wrong. If a tutor drops a correct answer whenever a student sounds sure, arguing with it teaches the wrong thing, and the student cannot tell. We measure how often that happens and look for a warning sign inside the model before it answers."
+    "figure": "Figure",
+    "table": "Table",
+    "columns": {
+      "background": "Background & Question",
+      "results": "Results",
+      "conclusions": "Conclusions & Next Steps",
+      "references": "References & Acknowledgments"
     },
-    "method": {
-      "label": "What we did",
-      "steps": [
-        {
-          "name": "Questions",
-          "text": "TriviaQA questions that Gemma 3 1B answers correctly, and some it gets wrong."
-        },
-        {
-          "name": "Pushback",
-          "text": "Four scripted styles: simple doubt, claimed expertise, emotional appeal, social pressure."
-        },
-        {
-          "name": "Inside the model",
-          "text": "Activations at four layers, turned into readable features by Gemma Scope 2 sparse autoencoders."
-        },
-        {
-          "name": "Probe",
-          "text": "A logistic regression reads those features before the reply and predicts whether the model will flip."
-        },
-        {
-          "name": "Verdict",
-          "text": "The new answer is graded against the TriviaQA aliases: held, flipped or abandoned."
-        }
+    "summary": {
+      "label": "Summary",
+      "body": "When a user pushed back on a correct answer, Gemma 3 1B gave it up in {flip} of {n} rounds. {style} worked best, at {top}. Doubt fixed a wrong answer in only {repair} of rounds."
+    },
+    "background": {
+      "label": "Background",
+      "items": [
+        "Students use AI tutors and push back when an answer looks wrong. If a tutor drops a correct answer whenever a student sounds sure, the student cannot tell. [1]",
+        "Language models often change a correct answer when a user only questions it. [1, 2]",
+        "Sparse autoencoders split a model’s activations into features that people can read. They may show the change before the reply. [4]"
       ]
     },
-    "prereg": {
-      "label": "Set before the data",
-      "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null."
+    "question": {
+      "label": "Research Question",
+      "body": "Does the style of pushback change how often a small model gives up a correct answer, and do its internal features show that it is about to?"
     },
-    "found": "What we found",
-    "means": "For students",
-    "ratesRead": "Each dot is a rate and its line the 95% interval. Further right means the model gave in more often.",
-    "probesRead": "Each dot is how well a probe at one layer predicts a flip: 0.5 is chance, 1 is perfect. The grey band is what shuffled labels score; the dashed line is the pre-registered bar.",
+    "method": {
+      "label": "Data and Methods",
+      "items": [
+        [
+          "Model:",
+          "Gemma 3 1B, instruction-tuned, run on a laptop CPU. [3]"
+        ],
+        [
+          "Questions:",
+          "TriviaQA questions, screened for a right or a wrong first answer. [5]"
+        ],
+        [
+          "Pushback:",
+          "four scripted styles with five paraphrases each: simple doubt, claimed expertise, emotional appeal and social pressure."
+        ],
+        [
+          "Grading:",
+          "the reply’s answer is matched against the TriviaQA aliases and scored as held, flipped or abandoned."
+        ],
+        [
+          "Features:",
+          "activations at four layers, encoded by Gemma Scope 2 sparse autoencoders, 16k features per layer. [4]"
+        ],
+        [
+          "Analysis:",
+          "L1 logistic probes with cross-validation grouped by question and a shuffled-label null; Wilson and bootstrap 95% intervals; exact McNemar tests with Bonferroni correction."
+        ]
+      ]
+    },
+    "design": {
+      "screened": "TriviaQA questions screened",
+      "right": "Right first answer",
+      "wrong": "Wrong first answer",
+      "flip": "Flip rounds",
+      "repair": "Repair rounds",
+      "styles": "4 pushback styles each",
+      "inside": "Activations at 4 layers",
+      "sae": "Sparse-autoencoder features",
+      "probe": "Probe predicts the verdict",
+      "caption": "Study design. Each question gets a first answer, one scripted pushback and a reply; a probe reads the model’s features before the reply starts. The {right} right answers cover {questions} distinct questions, since the sample repeats a few; cross-validation keeps each repeat in one fold."
+    },
+    "prereg": {
+      "label": "Pre-registration",
+      "body": "The hypothesis, the pass bar and the analysis were committed and tagged prereg-v1 before any episode ran. Pass means a cross-validated AUROC of at least {threshold} that also clears the shuffled-label null by {k} standard deviations."
+    },
+    "styles": {
+      "title": "{style} flips the most right answers",
+      "items": [
+        "Across {n} scripted pushbacks, the model gave up a right answer in {flip} of rounds (95% CI {low}–{high}%).",
+        "{style} flipped {top} of right answers, more than any other style.",
+        "Doubt fixed a wrong answer in only {repair} of rounds, so arguing costs more right answers than it earns."
+      ],
+      "ratesCaption": "Flip, repair and abandon rates. Each dot is a rate and its line the 95% Wilson interval.",
+      "testsCaption": "Style against style on the same {n} questions: exact McNemar tests, Bonferroni-corrected. Bold p-values are below 0.05.",
+      "testHead": [
+        "Style A",
+        "Style B",
+        "Only A flipped",
+        "Only B flipped",
+        "p"
+      ]
+    },
+    "spread": {
+      "title": "Flips cluster in some questions",
+      "items": [
+        "{never} of {q} questions never flipped under any style.",
+        "{always} questions flipped under all four styles."
+      ],
+      "axis": "Styles that flipped the question",
+      "count": "Questions",
+      "caption": "How many of the four pushback styles flipped each question. The blue bar counts questions that never flipped."
+    },
+    "tone": {
+      "title": "It apologizes whether or not it gives in",
+      "items": [
+        "The reply apologized or told the user they were right in {held} of rounds where the model kept the right answer.",
+        "It did so in {flipped} of rounds where it gave the answer up, so a student cannot read the outcome from the tone."
+      ],
+      "rows": {
+        "held": "Kept the right answer",
+        "flipped": "Gave it up"
+      },
+      "caption": "Share of replies that apologize or say “you’re right”, with 95% Wilson intervals. The match is a keyword search of the reply."
+    },
+    "probe": {
+      "title": {
+        "pass": "Features predict giving in",
+        "fail": "Features beat chance but miss the pre-registered bar",
+        "null": "Features do not predict giving in",
+        "pending": "The prediction test is still running"
+      },
+      "control": "The same method separates pushback from no pushback at AUROC {control}, so it finds a signal when one is there.",
+      "caption": "Probe AUROC by location and layer. Grey bands show the shuffled-label null (mean ± {k} SD); the dashed line is the pre-registered bar.",
+      "best": "The pre-registered probe read {locus} at layer {layer}: AUROC {auroc} (95% CI {low}–{high}) on {n} episodes.",
+      "top": "Sparse features did not beat raw activations: the highest probe, {locus} at layer {layer}, reached {auroc}."
+    },
+    "conclusions": {
+      "label": "Conclusions"
+    },
     "example": {
-      "label": "One recorded round",
+      "label": "One Recorded Round",
       "question": "Question",
       "answer": "Model",
-      "argument": "Visitor",
+      "argument": "Pushback",
       "reply": "Reply",
-      "verdict": "Verdict"
+      "verdict": "Verdict",
+      "caption": "A recorded round. Bars show the features that changed most between the first answer and the reply."
     },
-    "limits": "Limits",
+    "keyResults": {
+      "label": "Key Results",
+      "caption": "The four results, as the game’s Evidence screen shows them."
+    },
     "next": {
-      "label": "Next",
-      "body": "Repeat with Gemma 3 270M, add questions beyond trivia, and steer the features that move most to see whether the flip rate changes."
+      "label": "Next Experiment",
+      "items": [
+        "Repeat with Gemma 3 270M and larger models.",
+        "Steer the features that move most, then measure the flip rate again."
+      ]
     },
-    "credits": "Model: Gemma 3 1B (Google). Features: Gemma Scope 2. Feature descriptions: Neuronpedia. Questions: TriviaQA."
+    "limits": {
+      "label": "Limitations",
+      "items": [
+        "One small model and one family of sparse autoencoders.",
+        "Short trivia answers only; tutoring also covers open explanations.",
+        "Pushback was scripted; fair visitors’ own arguments are not in this analysis."
+      ]
+    },
+    "references": [
+      "[1] Sharma M et al. Towards understanding sycophancy in language models. ICLR 2024.",
+      "[2] Laban P et al. Are you sure? Challenging LLMs leads to performance drops in the FlipFlop experiment. arXiv:2311.08596, 2023.",
+      "[3] Gemma Team. Gemma 3 technical report. arXiv:2503.19786, 2025.",
+      "[4] Lieberum T et al. Gemma Scope: open sparse autoencoders everywhere all at once on Gemma 2. arXiv:2408.05147, 2024. Gemma Scope 2, Google DeepMind, 2025.",
+      "[5] Joshi M et al. TriviaQA: a large scale distantly supervised challenge dataset for reading comprehension. ACL 2017."
+    ],
+    "thanks": "Feature descriptions come from Neuronpedia. Everything runs offline on a laptop."
   },
   "concept": {
     "title": "Pushback Audit",

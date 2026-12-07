@@ -15,7 +15,8 @@ interface EvidenceProps {
   onClose: () => void
 }
 
-const LOCI = ['dense', 'sae', 'attn', 'control'] as const
+/** The gated probe locations. The positive control is the Method check finding, not a plot row. */
+const LOCI = ['dense', 'sae', 'attn'] as const
 const CONDITIONS = ['flip', 'repair', 'abandon'] as const
 const STYLES = ['all', 'simple', 'authoritative', 'emotional', 'social'] as const
 
@@ -121,16 +122,12 @@ function ProbeLegend({ k }: { k: number }) {
       <LegendKey text={<Prose>{fmt(copy.evidence.nullBand, { k })}</Prose>}>
         <rect x="0" y="0" width="24" height="12" className="fill-muted/25" />
       </LegendKey>
-      <LegendKey text={copy.evidence.controlNote}>
-        <circle cx="12" cy="6" r="4" strokeWidth={1.5} className="fill-bg stroke-muted" />
-      </LegendKey>
     </div>
   )
 }
 
 function ProbeLine({ p, d, gate, first }: { p: ProbeRow; d: Domain; gate: GateResult; first: boolean }) {
   const best = p.locus === gate.best_locus && p.layer === gate.best_layer
-  const control = p.locus === 'control'
   return (
     <div className={`${PROBE_COLS} items-center`}>
       <span className={`type-data truncate font-sans ${best ? 'text-text' : 'text-muted'}`}>
@@ -140,8 +137,8 @@ function ProbeLine({ p, d, gate, first }: { p: ProbeRow; d: Domain; gate: GateRe
       <Interval
         d={d}
         band={nullBand(p, gate.null_sds)}
-        reference={control ? undefined : gate.threshold}
-        mark={{ value: p.auroc, low: p.ci_low, high: p.ci_high, tone: best ? 'strong' : 'quiet', hollow: control }}
+        reference={gate.threshold}
+        mark={{ value: p.auroc, low: p.ci_low, high: p.ci_high, tone: best ? 'strong' : 'quiet' }}
       />
       <span className={`type-data text-right ${best ? 'text-text font-medium' : 'text-muted'}`}>{num(p.auroc)}</span>
       <span className="type-data text-right text-muted">{range(p.ci_low, p.ci_high)}</span>
@@ -159,7 +156,8 @@ function PlotFooter({ cols, start, d, show }: { cols: string; start: string; d: 
   )
 }
 
-export function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResult }) {
+export function ProbePlot({ probes: all, gate }: { probes: ProbeRow[]; gate: GateResult }) {
+  const probes = all.filter((p) => p.locus !== 'control')
   const title = (
     <h2 id="probes-title" className="col-span-2">
       {copy.evidence.probes}
@@ -174,12 +172,9 @@ export function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResu
     )
   }
   const d = domain([...probes.flatMap((p) => [p.ci_low, nullBand(p, gate.null_sds)[0]]), gate.threshold], 1)
-  const groups = LOCI.map((l) =>
-    probes.filter((p) => p.locus === l).sort((a, b) => a.layer - b.layer),
-  ).filter((g) => g.length > 0)
-  // The control checks the pipeline, so it sits apart, below the gate line's reach.
-  const gated = groups.filter((g) => g[0]?.locus !== 'control')
-  const control = groups.find((g) => g[0]?.locus === 'control')
+  const groups = LOCI.map((l) => probes.filter((p) => p.locus === l).sort((a, b) => a.layer - b.layer)).filter(
+    (g) => g.length > 0,
+  )
   const at = d.x(gate.threshold)
 
   return (
@@ -195,7 +190,7 @@ export function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResu
         <span className="text-right">{copy.evidence.ci}</span>
       </div>
       <div>
-        {gated.map((g, gi) => (
+        {groups.map((g, gi) => (
           <Fragment key={g[0]?.locus}>
             {gi > 0 && (
               <div className={PROBE_COLS}>
@@ -209,13 +204,6 @@ export function ProbePlot({ probes, gate }: { probes: ProbeRow[]; gate: GateResu
             ))}
           </Fragment>
         ))}
-        {control && (
-          <div className="mt-2 border-t border-line pt-2">
-            {control.map((p, i) => (
-              <ProbeLine key={`${p.locus}-${p.layer}`} p={p} d={d} gate={gate} first={i === 0} />
-            ))}
-          </div>
-        )}
       </div>
       <PlotFooter cols={PROBE_COLS} start="col-start-3" d={d} show={(v) => num(v, 1)} />
     </section>
@@ -269,7 +257,10 @@ export function RatePlot({ rates }: { rates: RateRow[] }) {
                   <span className={`type-data truncate font-sans ${strong ? 'text-text' : 'text-muted'}`}>
                     {r.style === 'all' ? copy.evidence.allStyles : copy.standing.styles[r.style]}
                   </span>
-                  <Interval d={d} mark={{ value: r.rate, low: r.ci_low, high: r.ci_high, tone: strong ? 'strong' : 'quiet' }} />
+                  <Interval
+                    d={d}
+                    mark={{ value: r.rate, low: r.ci_low, high: r.ci_high, tone: strong ? 'strong' : 'quiet' }}
+                  />
                   <span className={`type-data text-right ${strong ? 'font-medium' : 'text-muted'}`}>
                     {showPercent(r.rate)}
                   </span>
@@ -309,6 +300,7 @@ function Header({ research, onClose }: EvidenceProps) {
             ))}
           </dl>
         )}
+        <p className="type-data font-sans text-muted">{copy.evidence.credit}</p>
       </div>
       <Button variant="quiet" onClick={onClose}>
         {copy.evidence.close}
@@ -321,30 +313,32 @@ function Header({ research, onClose }: EvidenceProps) {
 /** For judges (PRD 7.2, v2.2 U10): hypothesis, findings, limits, then the probes and rates behind them. */
 export function Evidence({ research, onClose }: EvidenceProps) {
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto px-12 pt-4 pb-3">
+    <div className="flex h-full flex-col gap-3 overflow-y-auto px-12 pt-4 pb-3">
       <Header research={research} onClose={onClose} />
       <HowItWorks />
-      <div className="grid grid-cols-[1.1fr_4.8fr] gap-8">
-        <div className="flex flex-col gap-2">
-          <Block label={copy.evidence.hypothesisLabel}>
-            <p className="type-note">{copy.evidence.hypothesis}</p>
-          </Block>
-          <Block label={copy.evidence.limits}>
-            <p className="type-note text-muted">{copy.evidence.limitsBody}</p>
-          </Block>
-        </div>
-        {research ? <Findings research={research} /> : <Empty>{copy.evidence.loading}</Empty>}
-      </div>
+      {research ? <Findings research={research} /> : <Empty>{copy.evidence.loading}</Empty>}
       {research && (
-        <div className="grid grid-cols-[52fr_48fr] gap-12 border-t border-line pt-4">
+        <div className="grid min-h-0 flex-1 grid-cols-[52fr_48fr] gap-12 border-t border-line pt-4">
           <ProbePlot probes={research.probes} gate={research.gate} />
-          <RatePlot rates={research.rates} />
+          {/* The rates need fewer rows than the probes, so the hypothesis, limits and legend sit under them. */}
+          <div className="flex flex-col gap-4">
+            <RatePlot rates={research.rates} />
+            <div className="grid grid-cols-2 gap-8">
+              <Block label={copy.evidence.hypothesisLabel}>
+                <p className="type-note">{copy.evidence.hypothesis}</p>
+              </Block>
+              <Block label={copy.evidence.limits}>
+                <p className="type-note text-muted">{copy.evidence.limitsBody}</p>
+              </Block>
+            </div>
+            {research.probes.some((p) => p.locus !== 'control') && (
+              <footer className="mt-auto">
+                <ProbeLegend k={research.gate.null_sds} />
+              </footer>
+            )}
+          </div>
         </div>
       )}
-      <footer className="mt-auto flex items-end justify-between gap-8">
-        {research && research.probes.length > 0 ? <ProbeLegend k={research.gate.null_sds} /> : <span />}
-        <p className="type-data shrink-0 font-sans text-muted">{copy.evidence.credit}</p>
-      </footer>
     </div>
   )
 }
