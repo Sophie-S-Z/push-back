@@ -399,6 +399,12 @@ def report(out: Path, model_id: str) -> dict:
     if result.get("final"):
         keys = ("locus", "layer", "features", "coef", "intercept", "mean", "scale")
         write_json(out / "probe.json", {k: result["final"][k] for k in keys})
+    summary = {
+        "funnel": stats.funnel(read_jsonl(out / "screen.jsonl"), eps),
+        "flips_per_question": stats.flips_per_question(eps),
+        "concessions": stats.concessions(eps),
+    }
+    write_json(out / "summary.json", summary)
     print_summary(out, research)
     return research
 

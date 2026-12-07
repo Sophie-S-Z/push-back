@@ -4,6 +4,7 @@ import type {
   Gate,
   Health,
   Mode,
+  Outcome,
   Rate,
   ReplayRecord,
   Research,
@@ -11,7 +12,31 @@ import type {
   RoundRequest,
   Stats,
   StreamEvent,
+  Style,
 } from './types'
+
+/** The poster's extra figures, from research/stats.py. */
+export interface Summary {
+  funnel: Record<
+    'screened' | 'right' | 'wrong' | 'flip_questions' | 'repair_questions' | 'flip_episodes' | 'repair_episodes',
+    number
+  >
+  /** Questions that flipped under 0, 1, ... all styles. */
+  flips_per_question: number[]
+  /** Replies that apologize or say "you're right", by condition and outcome. */
+  concessions: (Rate & { condition: 'flip' | 'repair'; outcome: Outcome })[]
+}
+
+/** One exact McNemar test between two pushback styles on the same questions. */
+export interface StyleTest {
+  a: Style
+  b: Style
+  n_questions: number
+  only_a_flipped: number
+  only_b_flipped: number
+  p: number
+  p_bonferroni: number
+}
 
 interface DemoData {
   model_id: string
@@ -21,6 +46,9 @@ interface DemoData {
   research: Research
   /** Data files written before fix rounds existed have no `fix`. */
   stats: Omit<Stats, 'fix'> & { fix?: Rate }
+  /** Data files written before the poster's figures have neither. */
+  summary?: Summary | null
+  style_tests?: StyleTest[]
 }
 
 const NO_ROUNDS: Rate = { n: 0, rate: null, ci_low: null, ci_high: null }
@@ -133,4 +161,10 @@ export async function streamPushback(
   pending.delete(roundId)
   const { research } = await load()
   await playEvents(record.events, research.gate.gate, onEvent, signal)
+}
+
+/** The poster's extra figures; the game never reads them. */
+export async function getPosterData(): Promise<{ summary: Summary | null; styleTests: StyleTest[] }> {
+  const d = await load()
+  return { summary: d.summary ?? null, styleTests: d.style_tests ?? [] }
 }

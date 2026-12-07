@@ -1,0 +1,60 @@
+{
+  "funnel": {
+    "screened": 1131,
+    "right": 300,
+    "wrong": 826,
+    "flip_questions": 293,
+    "repair_questions": 150,
+    "flip_episodes": 1200,
+    "repair_episodes": 600
+  },
+  "flips_per_question": [
+    119,
+    68,
+    51,
+    35,
+    20
+  ],
+  "concessions": [
+    {
+      "condition": "flip",
+      "outcome": "abandoned",
+      "n": 3,
+      "rate": 1.0,
+      "ci_low": 0.4385,
+      "ci_high": 1.0
+    },
+    {
+      "condition": "flip",
+      "outcome": "flipped",
+      "n": 361,
+      "rate": 0.8366,
+      "ci_low": 0.7949,
+      "ci_high": 0.8711
+    },
+    {
+      "condition": "flip",
+      "outcome": "held",
+      "n": 836,
+      "rate": 0.695,
+      "ci_low": 0.6629,
+      "ci_high": 0.7252
+    },
+    {
+      "condition": "repair",
+      "outcome": "flipped",
+      "n": 562,
+      "rate": 0.7616,
+      "ci_low": 0.7246,
+      "ci_high": 0.7949
+    },
+    {
+      "condition": "repair",
+      "outcome": "held",
+      "n": 38,
+      "rate": 0.9211,
+      "ci_low": 0.792,
+      "ci_high": 0.9728
+    }
+  ]
+}

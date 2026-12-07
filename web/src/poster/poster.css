@@ -1,51 +1,137 @@
 /*
- * PRD v2.2 U9: the results poster. White paper, one sans family with tabular figures, one accent,
- * and the app's own plots recoloured by overriding the theme variables they read.
- * Laid out on a 2200 x 1650 canvas (1800 x 2400 when portrait); scripts/poster.mjs zooms it to
+ * PRD v2.2 U9: the results poster, styled as a conference poster: a serif text face, framed columns
+ * under blue header bars, grey subsection bars, and charts set in a sans face. The app's own plots
+ * are recoloured by overriding the theme variables they read.
+ * Laid out on a 2640 x 1980 canvas (2040 x 2720 when portrait); scripts/poster.mjs zooms it to
  * 40 x 30 in or 30 x 40 in.
  */
 html,
 body {
   background: #fff;
-  color: #111318;
+  color: #111;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
 .poster {
   --color-bg: #fff;
-  --color-surface: #eef0f3;
-  --color-line: rgb(17 19 24 / 0.16);
-  --color-text: #111318;
+  --color-surface: #e9ebee;
+  --color-line: rgb(17 17 17 / 0.18);
+  --color-text: #111;
   --color-muted: #4a4f58;
-  --color-held: #1d7a4e;
-  --color-flipped: #c8401c;
+  --color-held: #2b6cb0;
+  --color-flipped: #c0392b;
   --color-abandoned: #9a6a12;
-  --color-accent: #1d4f91;
+  --accent: #1b5ba8;
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
   --font-mono: var(--font-sans);
-  width: 2200px;
-  height: 1650px;
+  --serif: "Crimson Pro", Georgia, serif;
+  width: 2640px;
+  height: 1980px;
   overflow: hidden;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--serif);
 }
 
 .poster.portrait {
-  width: 1800px;
-  height: 2400px;
+  width: 2040px;
+  height: 2720px;
 }
 
-/* The app sets labels in uppercase mono for a dark screen; on paper they read as plain sans. */
+.poster.portrait h1 {
+  font-size: 56px;
+}
+
+.poster h1 {
+  font-size: 62px;
+  font-weight: 500;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.poster .authors {
+  font-size: 32px;
+}
+
+.poster .affiliation {
+  font-size: 26px;
+}
+
+.poster .bar {
+  background: var(--accent);
+  color: #fff;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 4px 0;
+}
+
+.poster .frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 3px solid var(--accent);
+  border-top: 0;
+  padding: 14px 16px 16px;
+}
+
+.poster .sub {
+  background: #dcdcdc;
+  text-align: center;
+  text-transform: uppercase;
+  font-size: 24px;
+  font-weight: 600;
+  padding: 2px 8px;
+}
+
+.poster .body,
+.poster .bullets {
+  font-size: 22px;
+  line-height: 1.28;
+}
+
+.poster .bullets {
+  list-style: disc;
+  padding-left: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.poster .caption {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.poster .refs {
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+/* Charts, tables and diagrams use the sans face with lining, even-width digits. */
+.poster .chart-text,
+.poster .data-table,
 .poster .type-label,
 .poster .type-data {
   font-family: var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 16px;
   text-transform: none;
   letter-spacing: 0;
-  font-size: 16px;
+}
+
+.poster .type-data {
   white-space: nowrap;
+}
+
+.poster .type-label {
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 /* Acronyms stay full capitals on paper; small capitals read as a different font. */
@@ -54,49 +140,62 @@ body {
   letter-spacing: 0;
 }
 
-.poster .type-label {
-  font-weight: 600;
-  color: var(--color-text);
+.poster .data-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--color-text);
+  border-bottom: 2px solid var(--color-text);
 }
 
-.poster h1 {
-  font-weight: 700;
-  font-size: 76px;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-}
-
-.poster .subtitle {
-  font-size: 30px;
+.poster .data-table th,
+.poster .data-table td {
+  padding: 3px 8px;
   line-height: 1.3;
-  color: var(--color-muted);
-  text-wrap: balance;
 }
 
-.poster .heading {
-  font-weight: 700;
-  font-size: 34px;
-  line-height: 1.1;
-  color: var(--color-accent);
+.poster .data-table thead th {
+  border-bottom: 1px solid var(--color-text);
 }
 
-.poster .body {
-  font-size: 22px;
-  line-height: 1.45;
+.poster .data-table tbody tr + tr {
+  border-top: 1px solid var(--color-line);
 }
 
-.poster .small {
-  font-size: 18px;
-  line-height: 1.4;
-}
-
-.poster .figure {
+.poster .key-value {
+  font-size: 30px;
   font-weight: 600;
-  font-size: 46px;
-  line-height: 1;
-  letter-spacing: -0.02em;
 }
 
-.poster .border-accent {
-  border-color: var(--color-accent);
+.poster .box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 2px solid var(--accent);
+  line-height: 1.2;
+}
+
+.poster .box.held {
+  border-color: var(--color-held);
+}
+
+.poster .box.flipped {
+  border-color: var(--color-flipped);
+}
+
+.poster .box-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.poster .arrow {
+  font-size: 26px;
+  color: var(--accent);
+}
+
+/* The portrait text column runs shorter than the results column; larger diagram boxes even them out. */
+.poster.portrait .box {
+  padding: 24px 8px;
 }
