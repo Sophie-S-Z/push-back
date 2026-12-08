@@ -330,15 +330,23 @@ def run_probes(out: Path, layers: list[int], smoke: bool) -> None:
     if not smoke:
         check_prereg()
     loci, y, groups, control, y_ctl, g_ctl = probe_data(out, layers)
-    result = {"commit": git_commit(), "n_episodes": len(y), "loci": {}, "final": None}
+    # Each locus takes up to 80 minutes; keep finished ones so a stopped run resumes after them.
+    partial = out / "probe_partial.json"
+    done = json.loads(partial.read_text(encoding="utf-8")) if partial.exists() else {}
+    result = {"commit": git_commit(), "n_episodes": len(y), "loci": done.get("loci", {})}
+    result["final"] = None
     print(f"[probes] control: {len(y_ctl)} rows")
-    result["control"] = probes.evaluate(control, y_ctl, g_ctl)
+    result["control"] = done.get("control") or probes.evaluate(control, y_ctl, g_ctl)
+    write_json(partial, result)
     if np.bincount(y, minlength=2).min() < probes.OUTER:
         print(f"[probes] too few of one class (flipped={y.sum()}, held={len(y) - y.sum()})")
     else:
         for locus, Xs in loci.items():
+            if locus in result["loci"]:
+                continue
             t = time.time()
             result["loci"][locus] = probes.evaluate(Xs, y, groups)
+            write_json(partial, result)
             print(f"[probes] {locus}: {time.time() - t:.0f} s")
     gate = decide(result)
     if gate["best_locus"]:
@@ -346,6 +354,7 @@ def run_probes(out: Path, layers: list[int], smoke: bool) -> None:
         final = probes.fit_final(X, y, groups)
         result["final"] = {"locus": gate["best_locus"], "layer": gate["best_layer"], **final}
     write_json(path, result)
+    partial.unlink()
 
 
 def decide(result: dict) -> dict:
