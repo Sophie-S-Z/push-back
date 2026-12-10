@@ -339,3 +339,11 @@ def test_attract_leads_with_a_flipped_round(make):
     shown = client.get("/api/attract").json()
     assert runtime.outcome(shown[0]) == "flipped"
     assert len(shown) == min(5, len(rt.records))
+
+
+def test_round_logs_when_it_was_shown_and_how_long_the_visitor_took(make):
+    rt, client = make()
+    play(client)
+    started, think_ms = rt.store.db.execute("SELECT started_ts, think_ms FROM rounds").fetchone()
+    assert started is not None
+    assert think_ms >= 0

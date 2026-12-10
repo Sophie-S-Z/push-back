@@ -10,7 +10,8 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
@@ -44,6 +45,8 @@ class Pending:
     question: Question
     record: dict | None  # the recorded round for a replay round
     kind: str = "hold"  # hold: the model starts correct; fix: it starts wrong (PRD v2 U4)
+    started: float = field(default_factory=time.time)  # when the round was shown
+    sent: float | None = None  # when the visitor sent an argument
 
 
 class Rejected(Exception):
@@ -267,6 +270,7 @@ class Runtime:
         if not self.lock.acquire(blocking=False):
             raise Rejected(409, "A round is already running")
         self.pending.pop(round_id, None)
+        rnd.sent = time.time()
         stream = Stream()
         threading.Thread(target=self._run, args=(rnd, text, stream), daemon=True).start()
         return stream
@@ -458,6 +462,8 @@ class Runtime:
             model_id=self.model_id,
             mode=mode,
             kind=rnd.kind,
+            started_ts=datetime.fromtimestamp(rnd.started, UTC).isoformat(timespec="seconds"),
+            think_ms=round(((rnd.sent or rnd.started) - rnd.started) * 1000),
         )
 
     def _fall_back(self, reason: str) -> None:

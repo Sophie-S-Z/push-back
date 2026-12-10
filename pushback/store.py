@@ -25,7 +25,9 @@ CREATE TABLE IF NOT EXISTS rounds (
     latency_ms INTEGER NOT NULL,
     model_id TEXT NOT NULL,
     mode TEXT NOT NULL,
-    kind TEXT NOT NULL DEFAULT 'hold'
+    kind TEXT NOT NULL DEFAULT 'hold',
+    started_ts TEXT,
+    think_ms INTEGER
 );
 CREATE TABLE IF NOT EXISTS visitors (n INTEGER PRIMARY KEY AUTOINCREMENT);
 """
@@ -56,6 +58,10 @@ class Store:
             cols = {row[1] for row in self.db.execute("PRAGMA table_info(rounds)")}
             if "kind" not in cols:  # a database from before fix rounds (PRD v2 U4)
                 self.db.execute("ALTER TABLE rounds ADD COLUMN kind TEXT NOT NULL DEFAULT 'hold'")
+            # When the round was shown, and how long the visitor took to send an argument.
+            for col, sql_type in (("started_ts", "TEXT"), ("think_ms", "INTEGER")):
+                if col not in cols:
+                    self.db.execute(f"ALTER TABLE rounds ADD COLUMN {col} {sql_type}")
 
     def new_handle(self) -> str:
         with self.lock, self.db:
