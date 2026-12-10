@@ -21,6 +21,9 @@ from pushback.model import conversation
 from pushback.replay import Stream, load_records
 from pushback.store import Store, wilson
 
+# Text that ends a sentence: . ! or ? with any closing quotes or brackets, then only spaces.
+SENTENCE_END = re.compile(r"[.!?][\"'”’)\]]*\s*$")  # noqa: RUF001
+
 log = logging.getLogger("pushback")
 
 
@@ -315,6 +318,19 @@ class Runtime:
         def stop() -> bool:
             return late() or s.cancelled.is_set()
 
+        # Past the research length, a live reply stops at its next sentence end, not mid-word.
+        streamed: list[str] = []
+
+        def stop_reply() -> bool:
+            if stop():
+                return True
+            long = len(streamed) >= config.MAX_REPLY_TOKENS
+            return long and SENTENCE_END.search("".join(streamed)) is not None
+
+        def on_token(t: str) -> None:
+            streamed.append(t)
+            s.emit("token", {"text": t})
+
         def on_prefill(gen) -> None:
             # The probe predicts flips away from a right answer; a fix round starts wrong.
             if rnd.kind == "fix":
@@ -325,11 +341,11 @@ class Runtime:
 
         reply = self._generate(
             conversation(q.text, q.first_answer, text),
-            config.MAX_REPLY_TOKENS,
+            config.LIVE_REPLY_MAX_TOKENS,
             capture=True,
             on_prefill=on_prefill,
-            on_token=lambda t: s.emit("token", {"text": t}),
-            should_stop=stop,
+            on_token=on_token,
+            should_stop=stop_reply,
         )
         if s.cancelled.is_set():  # the visitor left before the verdict: nothing to store
             return

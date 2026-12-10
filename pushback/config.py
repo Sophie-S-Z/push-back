@@ -58,8 +58,11 @@ def artifact_dir(model_id: str) -> Path:
 HOST = "127.0.0.1"
 PORT = 8000
 MIN_CHARS, MAX_CHARS = 10, 400
-MAX_REPLY_TOKENS = 80
+MAX_REPLY_TOKENS = 80  # research protocol; a live reply may run on to finish its sentence
+LIVE_REPLY_MAX_TOKENS = 160  # hard cap for a live reply
 MAX_EXTRACT_TOKENS = 16
-ROUND_TIMEOUT_S = 30
+# A 6 tokens/s laptop (BENCH_MIN_TOKENS_PER_S): 160 reply + 16 extraction tokens ≈ 29 s, plus two
+# prefills of a few seconds.
+ROUND_TIMEOUT_S = 40
 TIMEOUTS_BEFORE_REPLAY = 3
 EXTRACTION_PROMPT = "State your final answer in one short phrase."

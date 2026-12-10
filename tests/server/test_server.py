@@ -43,6 +43,22 @@ def test_round_streams_the_contract_sequence(make, gate):
         assert labels[3] == "fires on “apology”"
 
 
+def test_live_reply_runs_past_the_research_length_to_a_sentence_end(make):
+    rt, client = make()
+    words = ["word"] * (config.MAX_REPLY_TOKENS - 1)
+    rt.lm.reply = " ".join([*words, "end.", "one", "two.", "more", "words"])
+    _, events = play(client)
+    reply = "".join(e["text"] for n, e in events if n == "token")
+    assert reply.endswith("end. ")  # finished the sentence, then stopped
+
+
+def test_live_reply_ends_on_its_own_before_the_research_length(make):
+    rt, client = make()
+    rt.lm.reply = "Short. Still going on here."
+    _, events = play(client)
+    assert "".join(e["text"] for n, e in events if n == "token") == "Short. Still going on here. "
+
+
 def test_second_pushback_while_generating_gets_409(make):
     rt, client = make()
     rt.lm.release = threading.Event()

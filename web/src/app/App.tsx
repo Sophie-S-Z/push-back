@@ -20,8 +20,8 @@ const HEALTH_POLL_MS = 5_000
 /** PRD v2 U3: the crowd line on Attract refreshes this often while Attract is showing. */
 const TICKER_POLL_MS = 10_000
 const ERROR_RETRY_MS = 2_500
-/** Client backstop; the server cancels at 30 s and sends error{code: "timeout"}. */
-const STREAM_TIMEOUT_MS = 35_000
+/** Client backstop; the server cancels at 40 s (ROUND_TIMEOUT_S) and sends error{code: "timeout"}. */
+const STREAM_TIMEOUT_MS = 45_000
 const TIMED_OUT = 'timed out'
 
 // PRD 8.5: screen change = opacity + 8 px rise, 200 ms ease-out; reduced motion = 100 ms opacity only.
