@@ -96,7 +96,7 @@ export function App() {
     if (screen !== 'round' || phase !== 'loading') return
     const ctrl = new AbortController()
     // A switch to replay since the choice makes it a hold round. The server's answer has the last word.
-    // Every round is logged for research; the attract and round screens say so (no opt-out screen).
+    // Every round and its text are logged for research (owner, December 10: no consent screen).
     createRound({ consent: true, handle, kind: live ? kind : 'hold' }, ctrl.signal).then(
       (next) => dispatch({ type: 'ROUND_LOADED', round: next }),
       (err: unknown) => {

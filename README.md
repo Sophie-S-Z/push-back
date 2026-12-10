@@ -88,7 +88,7 @@ before the fair, so rehearsal rounds do not count.
 ## Ethics
 
 Visitor text is human-subject data. Nothing that identifies a visitor is stored. Every round and its
-text are logged for research; the start screen says so in one line. Fair data is a pilot.
+text are logged for research, with no consent screen. Fair data is a pilot.
 
 ## Credits
 
