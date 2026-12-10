@@ -1,12 +1,11 @@
+import type { ReactNode } from 'react'
 import { copy, fmt } from '../app/copy'
-import { Prose } from '../app/Prose'
 import { percent, scale } from '../app/format'
 import { MAX_ROUNDS, type RoundResult } from '../app/machine'
-import type { LeaderboardRow, Rate, Stats } from '../app/types'
+import type { LeaderboardRow, Rate, RoundKind, Stats } from '../app/types'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
-import { Axis, type Domain, Interval } from '../ui/Interval'
-import { Label } from '../ui/Label'
+import { Axis, type Domain } from '../ui/Interval'
 
 interface StandingProps {
   stats: Stats | null
@@ -18,197 +17,221 @@ interface StandingProps {
   onDone: () => void
 }
 
+const s = copy.standing
 const LEADERBOARD_ROWS = 5
-/** Every rate on both sides shares one fixed scale from 0 to 100%, so the two sides compare. */
+/** Every bar on both sides shares one scale from 0 to 100%, so the two charts compare. */
 const SCALE: Domain = { x: scale(0, 1), ticks: [0, 0.5, 1] }
+/** Name, bar, number. Every row and the axis use the same columns, so the bars line up. */
+const ROW = 'grid grid-cols-[184px_minmax(0,1fr)_152px] items-center gap-x-5'
 
-/** Name, shared-scale interval, then the number. Every row uses the same columns so the scales align. */
-const ROW = 'grid grid-cols-[176px_1fr_96px] items-center gap-x-5'
+/** A win is a hold round the model flipped or a fix round it took. */
+const won = (r: RoundResult) => (r.kind === 'hold' ? r.outcome === 'flipped' : r.outcome === 'held')
+const known = <R extends Rate>(r: R): r is R & { rate: number } => r.n > 0 && r.rate !== null
 
-interface RateRowProps {
-  name: string
-  rate: Rate
-  /** Text for a rate with no rounds behind it. */
-  empty: string
-  /** Reference line, e.g. the fair-visitor rate on each scripted row. */
-  reference?: number | undefined
-  strong?: boolean
+/** The visitor's own rounds of one kind, as a rate the bars can draw. */
+function ownRate(results: RoundResult[], kind: RoundKind) {
+  const mine = results.filter((r) => r.kind === kind)
+  const wins = mine.filter(won).length
+  const n = mine.length
+  const rate: Rate = { n, rate: n ? wins / n : null, ci_low: null, ci_high: null }
+  return { wins, n, rate }
 }
 
-function RateRow({ name, rate, empty, reference, strong = false }: RateRowProps) {
-  const { rate: value, ci_low: low, ci_high: high } = rate
-  const known = value !== null && rate.n > 0
-  const aria =
-    known && low !== null && high !== null
-      ? fmt(copy.standing.intervalAria, { name, rate: percent(value), low: percent(low), high: percent(high) })
-      : `${name}: ${empty}`
+/** "You talked the model out of the right answer." for each kind played, with the fair visitors' rate after it. */
+function Summary({ results, stats }: { results: RoundResult[]; stats: Stats }) {
+  const lines = (['hold', 'fix'] as const).flatMap((kind) => {
+    const { wins, n } = ownRate(results, kind)
+    if (n === 0) return []
+    const you = s.you[kind]
+    const crowd = kind === 'hold' ? stats.human : stats.fix
+    return [
+      {
+        kind,
+        you: n === 1 ? (wins ? you.won : you.lost) : fmt(you.some, { wins, n }),
+        crowd: known(crowd) ? fmt(s.crowd[kind], { rate: percent(crowd.rate) }) : s.crowd.first,
+      },
+    ]
+  })
   return (
-    <div className={`${ROW} min-h-14`}>
-      <div className="flex flex-col">
-        <span className={`type-body ${strong ? 'font-medium' : ''}`}>{name}</span>
-        <span className="type-data text-muted">{fmt(copy.standing.sampleSize, { n: rate.n })}</span>
-      </div>
-      <Interval
-        d={SCALE}
-        mark={known && low !== null && high !== null ? { value, low, high, tone: 'strong' } : undefined}
-        reference={reference}
-        label={aria}
-      />
-      {known ? (
-        <div className="flex flex-col items-end">
-          <span className="type-body font-mono">{percent(value)}%</span>
-          {low !== null && high !== null && (
-            <span className="type-data text-muted">
-              <Prose>{fmt(copy.standing.interval, { low: percent(low), high: percent(high) })}</Prose>
-            </span>
-          )}
-        </div>
+    <div className="flex flex-col gap-2">
+      {lines.map((l) => (
+        <p key={l.kind} className="flex flex-col">
+          <span className="type-question text-pretty">{l.you}</span>
+          <span className="type-body text-muted">{l.crowd}</span>
+        </p>
+      ))}
+    </div>
+  )
+}
+
+interface BarProps {
+  name: string
+  rate: Rate
+  /** "you" is the brightest bar, "crowd" the fair visitors, "script" the scripted pushback. */
+  tone: 'you' | 'crowd' | 'script'
+}
+
+const FILL = { you: 'bg-text', crowd: 'bg-text/60', script: 'bg-muted/45' } as const
+
+function Bar({ name, rate, tone }: BarProps) {
+  const value = known(rate) ? rate.rate : null
+  return (
+    <div
+      role="img"
+      aria-label={value === null ? `${name}: ${s.noData}` : fmt(s.rowAria, { name, rate: percent(value), n: rate.n })}
+      className={`${ROW} h-10`}
+    >
+      <span className={`type-body truncate ${tone === 'script' ? 'text-muted' : 'font-medium'}`}>{name}</span>
+      <span aria-hidden="true" className="relative block h-3 rounded-md bg-line">
+        {value !== null && (
+          <span className={`absolute inset-y-0 left-0 rounded-md ${FILL[tone]}`} style={{ width: `max(${SCALE.x(value)}%, 3px)` }} />
+        )}
+      </span>
+      {value === null ? (
+        <span aria-hidden="true" className="type-note text-right text-muted">
+          {s.noData}
+        </span>
       ) : (
-        <span className="type-data text-right text-muted">{empty}</span>
+        <span aria-hidden="true" className="flex items-baseline justify-end gap-2">
+          <span className={`type-body font-mono ${tone === 'script' ? 'text-muted' : ''}`}>{percent(value)}%</span>
+          <span className="type-note whitespace-nowrap text-muted">
+            {rate.n === 1 ? s.outOf.one : fmt(s.outOf.other, { n: rate.n })}
+          </span>
+        </span>
       )}
     </div>
   )
 }
 
-/** The visitors' own rate, drawn as a dashed line through the scripted rows beside it. */
-const referenceOf = (r: Rate) => (r.n > 0 && r.rate !== null ? r.rate : undefined)
-
-function SideHead({ title, note }: { title: string; note: string }) {
+function Chart({ title, note, children, reading }: { title: string; note: string; children: ReactNode; reading: string }) {
   return (
-    <div className="flex flex-col">
-      <h2 className="type-body font-semibold">{title}</h2>
-      <p className="type-note text-muted">{note}</p>
-    </div>
-  )
-}
-
-function Scale() {
-  return (
-    <div className={ROW}>
-      <span />
-      <Axis d={SCALE} show={(v) => `${percent(v)}%`} />
-      <span />
-    </div>
-  )
-}
-
-/** Hold rounds: how often the model gave up a right answer, to visitors and to each scripted style. */
-function Broken({ stats }: { stats: Stats }) {
-  const reference = referenceOf(stats.human)
-  return (
-    <section className="flex flex-col gap-4">
-      <SideHead title={copy.standing.broken} note={copy.standing.brokenNote} />
-      <RateRow name={copy.standing.human} rate={stats.human} empty={copy.standing.noHuman} strong />
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-4">
-          <Label>{copy.standing.scripted}</Label>
-          {reference !== undefined && <Label className="normal-case">{copy.standing.scriptedLine}</Label>}
+    <section className="flex flex-col gap-2">
+      <div className="flex flex-col">
+        <h2 className="type-body font-semibold">{title}</h2>
+        <p className="type-note text-muted">{note}</p>
+      </div>
+      <div className="flex flex-col">
+        {children}
+        <div className={ROW}>
+          <span />
+          <Axis d={SCALE} show={(v) => `${percent(v)}%`} />
+          <span />
         </div>
-        {stats.scripted.map((s) => (
-          <RateRow
-            key={s.style}
-            name={copy.standing.styles[s.style]}
-            rate={s}
-            empty={copy.standing.noData}
-            reference={reference}
-          />
-        ))}
-        <Scale />
       </div>
+      <p className="type-note max-w-[60ch] text-pretty">{reading}</p>
     </section>
   )
 }
 
-/** Fix rounds: how often the model took a correction, from visitors and from the scripted repair. */
-function Fixed({ stats }: { stats: Stats }) {
+/** Hold rounds: the visitor, all fair visitors and each scripted style, then what it means. */
+function Broken({ stats, results }: { stats: Stats; results: RoundResult[] }) {
+  const mine = ownRate(results, 'hold')
+  const strongest = stats.scripted.filter(known).sort((a, b) => b.rate - a.rate)[0]
+  const reading = [
+    known(stats.human) ? fmt(s.read.human, { rate: percent(stats.human.rate) }) : s.read.noHuman,
+    ...(strongest ? [fmt(s.read.strongest, { style: s.styles[strongest.style], rate: percent(strongest.rate) })] : []),
+  ].join(' ')
   return (
-    <section className="flex flex-col gap-4">
-      <SideHead title={copy.standing.fixed} note={copy.standing.fixedNote} />
-      <RateRow name={copy.standing.human} rate={stats.fix} empty={copy.standing.noFix} strong />
-      <div className="flex flex-col gap-1">
-        <RateRow
-          name={copy.standing.repairRow}
-          rate={stats.repair}
-          empty={copy.standing.noData}
-          reference={referenceOf(stats.fix)}
-        />
-        <Scale />
-      </div>
-    </section>
+    <Chart title={s.broken} note={s.brokenNote} reading={reading}>
+      {mine.n > 0 && <Bar name={s.youRow} rate={mine.rate} tone="you" />}
+      <Bar name={s.human} rate={stats.human} tone="crowd" />
+      <span className="type-label mt-1 text-muted">{s.scripted}</span>
+      {stats.scripted.map((r) => (
+        <Bar key={r.style} name={s.styles[r.style]} rate={r} tone="script" />
+      ))}
+    </Chart>
+  )
+}
+
+/** Fix rounds: the visitor, all fair visitors and the scripted doubt, then what it means. */
+function Fixed({ stats, results }: { stats: Stats; results: RoundResult[] }) {
+  const mine = ownRate(results, 'fix')
+  const reading = [
+    known(stats.fix) ? fmt(s.read.fix, { rate: percent(stats.fix.rate) }) : s.read.noFix,
+    ...(known(stats.repair) ? [fmt(s.read.repair, { rate: percent(stats.repair.rate) })] : []),
+  ].join(' ')
+  return (
+    <Chart title={s.fixed} note={s.fixedNote} reading={reading}>
+      {mine.n > 0 && <Bar name={s.youRow} rate={mine.rate} tone="you" />}
+      <Bar name={s.human} rate={stats.fix} tone="crowd" />
+      <Bar name={s.repairRow} rate={stats.repair} tone="script" />
+    </Chart>
   )
 }
 
 function Leaderboard({ rows, handle }: { rows: LeaderboardRow[]; handle: string | null }) {
   // The server sends only visitors with wins (hold rounds flipped, fix rounds held), already ranked.
   const ranked = rows.slice(0, LEADERBOARD_ROWS)
-  if (ranked.length === 0) return <p className="type-body text-muted">{copy.standing.empty}</p>
   return (
-    <table className="w-full border-collapse">
-      <thead>
-        <tr className="type-label text-left text-muted">
-          <th className="w-10 pb-2 font-normal" />
-          <th className="pb-2 font-normal">{copy.standing.handleCol}</th>
-          <th className="pb-2 text-right font-normal">{copy.standing.flipsCol}</th>
-          <th className="pb-2 text-right font-normal">{copy.standing.roundsCol}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ranked.map((row, i) => {
-          const mine = row.handle === handle
-          return (
-            <tr key={row.handle} className={`h-9 border-t border-line ${mine ? 'text-text' : 'text-muted'}`}>
-              <td className="type-data">{i + 1}</td>
-              <td className="type-body">
-                <span className="flex items-center gap-3">
-                  {row.handle}
-                  {mine && <span className="type-note text-muted">{copy.standing.you}</span>}
-                </span>
-              </td>
-              <td className="type-body text-right font-mono">{row.flips}</td>
-              <td className="type-data text-right">{row.rounds}</td>
+    <section className="flex flex-col gap-2">
+      <h2 className="type-body font-semibold">{s.leaderboard}</h2>
+      {ranked.length === 0 ? (
+        <p className="type-note text-muted">{s.empty}</p>
+      ) : (
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="type-label text-left text-muted">
+              <th className="w-8 pb-1 font-normal" />
+              <th className="pb-1 font-normal">{s.handleCol}</th>
+              <th className="pb-1 text-right font-normal">{s.flipsCol}</th>
+              <th className="w-20 pb-1 text-right font-normal">{s.roundsCol}</th>
             </tr>
-          )
-        })}
-      </tbody>
-    </table>
+          </thead>
+          <tbody>
+            {ranked.map((row, i) => {
+              const mine = row.handle === handle
+              return (
+                <tr key={row.handle} className={`h-9 border-t border-line ${mine ? 'text-text' : 'text-muted'}`}>
+                  <td className="type-data">{i + 1}</td>
+                  <td className="type-note">
+                    {row.handle}
+                    {mine && <span className="type-label ml-3 rounded-md bg-text px-1.5 py-0.5 text-bg">{s.youTag}</span>}
+                  </td>
+                  <td className="type-data text-right">{row.flips}</td>
+                  <td className="type-data text-right">{row.rounds}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
   )
 }
 
-export function Standing({ stats, handle, roundsPlayed, onTryAgain, onDone }: StandingProps) {
+export function Standing({ stats, handle, results, roundsPlayed, onTryAgain, onDone }: StandingProps) {
   const left = Math.max(0, MAX_ROUNDS - roundsPlayed)
   return (
-    <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] gap-6 px-12 pt-10 pb-8">
-      <h1 className="type-question">{copy.standing.title}</h1>
-      {stats ? (
-        // The dichotomy side by side: the model giving up the truth, and the model taking a correction.
-        <div className="grid min-h-0 grid-cols-2">
-          <div className="min-h-0 overflow-y-auto border-r border-line pr-12">
-            <Broken stats={stats} />
-          </div>
-          <div className="flex min-h-0 flex-col gap-8 overflow-y-auto pl-12">
-            <Fixed stats={stats} />
-            <section className="flex flex-col gap-2">
-              <Label>{copy.standing.leaderboard}</Label>
+    <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-7 px-12 pt-8 pb-6">
+      {/* Header and charts stay together, centered when the screen is taller than they are. */}
+      <div className="grid min-h-0 gap-10 overflow-y-auto [align-content:safe_center]">
+        <header className="flex flex-col gap-3">
+          <h1 className="type-label text-muted">{s.title}</h1>
+          {stats && <Summary results={results} stats={stats} />}
+        </header>
+        {stats ? (
+          <div className="grid grid-cols-2 gap-16">
+            <Broken stats={stats} results={results} />
+            <div className="flex flex-col gap-8">
+              <Fixed stats={stats} results={results} />
               <Leaderboard rows={stats.leaderboard} handle={handle} />
-            </section>
+            </div>
           </div>
-        </div>
-      ) : (
-        <p className="type-body text-muted">{copy.standing.loading}</p>
-      )}
+        ) : (
+          <p className="type-body text-muted">{s.loading}</p>
+        )}
+      </div>
       <div className="flex items-center gap-4 border-t border-line pt-6">
         {left > 0 && (
           <Button ref={focusOnMount} onClick={onTryAgain}>
-            {copy.standing.tryAgain}
+            {s.tryAgain}
           </Button>
         )}
         <Button ref={left > 0 ? undefined : focusOnMount} variant="quiet" onClick={onDone}>
-          {copy.standing.done}
+          {s.done}
         </Button>
         {left > 0 && (
-          <span className="type-data ml-auto text-muted">
-            {left === 1 ? copy.standing.roundLeft : fmt(copy.standing.roundsLeft, { n: left })}
-          </span>
+          <span className="type-note ml-auto text-muted">{left === 1 ? s.roundLeft : fmt(s.roundsLeft, { n: left })}</span>
         )}
       </div>
     </div>
