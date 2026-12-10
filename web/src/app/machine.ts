@@ -2,6 +2,7 @@ import { copy } from './copy'
 import type {
   ErrorEvent,
   FeatureItem,
+  Outcome,
   Overlay,
   Phase,
   Round,
@@ -16,12 +17,13 @@ export const MAX_ROUNDS = 3
 export interface State {
   screen: Screen
   overlay: Overlay | null
-  consent: boolean | null
   handle: string | null
   /** The round type the visitor asked for. The loaded round's own `kind` is what the screen shows. */
   kind: RoundKind
   /** Rounds this visitor has started (1 to 3). A replacement round after an error does not count. */
   roundsPlayed: number
+  /** This visitor's finished rounds, oldest first, for the standing screen. */
+  results: RoundResult[]
   round: Round | null
   phase: Phase
   reply: string
@@ -31,10 +33,14 @@ export interface State {
   error: string | null
 }
 
+export interface RoundResult {
+  kind: RoundKind
+  outcome: Outcome
+}
+
 export type Action =
-  | { type: 'START' }
   /** `askKind`: offer the break-or-fix choice next (live mode only); otherwise the round is a hold round. */
-  | { type: 'CHOOSE_CONSENT'; consent: boolean; askKind: boolean }
+  | { type: 'START'; askKind: boolean }
   | { type: 'CHOOSE_KIND'; kind: RoundKind }
   | { type: 'ROUND_LOADED'; round: Round }
   | { type: 'SEND' }
@@ -57,10 +63,10 @@ export type Action =
 export const initialState: State = {
   screen: 'attract',
   overlay: null,
-  consent: null,
   handle: null,
   kind: 'hold',
   roundsPlayed: 0,
+  results: [],
   round: null,
   phase: 'loading',
   reply: '',
@@ -100,12 +106,8 @@ export function reduce(state: State, action: Action): State {
 
   switch (action.type) {
     case 'START':
-      return state.screen === 'attract' ? { ...initialState, screen: 'consent' } : state
-    case 'CHOOSE_CONSENT':
-      if (state.screen !== 'consent') return state
-      return action.askKind
-        ? { ...state, screen: 'choose', consent: action.consent }
-        : startRound({ ...state, consent: action.consent }, 'hold')
+      if (state.screen !== 'attract') return state
+      return action.askKind ? { ...initialState, screen: 'choose' } : startRound(initialState, 'hold')
     case 'CHOOSE_KIND':
       return state.screen === 'choose' ? startRound(state, action.kind) : state
     case 'ROUND_LOADED':
@@ -121,7 +123,14 @@ export function reduce(state: State, action: Action): State {
     case 'TOKEN':
       return streaming ? { ...state, reply: state.reply + action.text } : state
     case 'VERDICT':
-      return streaming ? { ...state, phase: 'verdict', verdict: action.verdict } : state
+      return streaming
+        ? {
+            ...state,
+            phase: 'verdict',
+            verdict: action.verdict,
+            results: [...state.results, { kind: state.round?.kind ?? state.kind, outcome: action.verdict.outcome }],
+          }
+        : state
     case 'FEATURES':
       return inRound && state.phase === 'verdict' ? { ...state, features: action.items } : state
     case 'DONE':

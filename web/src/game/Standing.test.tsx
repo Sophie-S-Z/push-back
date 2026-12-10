@@ -26,7 +26,7 @@ const stats: Stats = {
 const noop = () => undefined
 const render = (s: Stats | null, roundsPlayed: number) =>
   renderToStaticMarkup(
-    <Standing stats={s} handle="Visitor 008" roundsPlayed={roundsPlayed} onTryAgain={noop} onDone={noop} />,
+    <Standing stats={s} handle="Visitor 008" results={[]} roundsPlayed={roundsPlayed} onTryAgain={noop} onDone={noop} />,
   )
 
 describe('standing screen (PRD 7.1, 7.2)', () => {

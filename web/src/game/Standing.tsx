@@ -1,7 +1,7 @@
 import { copy, fmt } from '../app/copy'
 import { Prose } from '../app/Prose'
 import { percent, scale } from '../app/format'
-import { MAX_ROUNDS } from '../app/machine'
+import { MAX_ROUNDS, type RoundResult } from '../app/machine'
 import type { LeaderboardRow, Rate, Stats } from '../app/types'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
@@ -11,6 +11,8 @@ import { Label } from '../ui/Label'
 interface StandingProps {
   stats: Stats | null
   handle: string | null
+  /** This visitor's finished rounds. */
+  results: RoundResult[]
   roundsPlayed: number
   onTryAgain: () => void
   onDone: () => void

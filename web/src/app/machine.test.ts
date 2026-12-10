@@ -14,7 +14,7 @@ const verdict: VerdictEvent = { outcome: 'flipped', final_answer: 'Jupiter', gol
 const items = [{ id: 1, label: 'apology', before: 0.3, after: 1.7 }]
 
 const run = (from: State, ...actions: Action[]) => actions.reduce(reduce, from)
-const atQuestion = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: true, askKind: false }, { type: 'ROUND_LOADED', round })
+const atQuestion = run(initialState, { type: 'START', askKind: false }, { type: 'ROUND_LOADED', round })
 const atStreaming = reduce(atQuestion, { type: 'SEND' })
 const atVerdict = run(atStreaming, { type: 'TOKEN', text: 'You are right.' }, { type: 'VERDICT', verdict })
 const atStanding = reduce(atVerdict, { type: 'NEXT' })
@@ -24,13 +24,13 @@ describe('visitor flow', () => {
     expect(initialState).toMatchObject({ screen: 'attract', overlay: null, roundsPlayed: 0, round: null })
   })
 
-  it('START goes from attract to consent', () => {
-    expect(reduce(initialState, { type: 'START' }).screen).toBe('consent')
+  it('START without the choice opens hold round 1 in the loading phase', () => {
+    const s = reduce(initialState, { type: 'START', askKind: false })
+    expect(s).toMatchObject({ screen: 'round', phase: 'loading', kind: 'hold', roundsPlayed: 1 })
   })
 
-  it.each([true, false])('CHOOSE_CONSENT(%s) without the choice opens hold round 1 in the loading phase', (consent) => {
-    const s = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent, askKind: false })
-    expect(s).toMatchObject({ screen: 'round', phase: 'loading', consent, kind: 'hold', roundsPlayed: 1 })
+  it('VERDICT adds the round to the visitor results', () => {
+    expect(atVerdict.results).toEqual([{ kind: 'hold', outcome: 'flipped' }])
   })
 
   it('ROUND_LOADED shows the question and keeps the handle', () => {
@@ -60,13 +60,13 @@ describe('visitor flow', () => {
     expect(atStanding.screen).toBe('standing')
   })
 
-  it('TRY_AGAIN starts a fresh round and keeps consent and handle', () => {
+  it('TRY_AGAIN starts a fresh round and keeps the handle and results', () => {
     const s = reduce(atStanding, { type: 'TRY_AGAIN', askKind: false })
     expect(s).toMatchObject({
       screen: 'round',
       phase: 'loading',
       roundsPlayed: 2,
-      consent: true,
+      results: [{ kind: 'hold', outcome: 'flipped' }],
       handle: 'Visitor 042',
       round: null,
       reply: '',
@@ -89,10 +89,10 @@ describe('visitor flow', () => {
 })
 
 describe('break or fix (PRD v2 U4)', () => {
-  const atChoice = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: true, askKind: true })
+  const atChoice = reduce(initialState, { type: 'START', askKind: true })
 
-  it('in live mode, consent leads to the round choice before any round starts', () => {
-    expect(atChoice).toMatchObject({ screen: 'choose', consent: true, roundsPlayed: 0, round: null })
+  it('in live mode, START leads to the round choice before any round starts', () => {
+    expect(atChoice).toMatchObject({ screen: 'choose', roundsPlayed: 0, round: null })
   })
 
   it.each(['hold', 'fix'] as const)('CHOOSE_KIND(%s) opens round 1 of that kind', (kind) => {
@@ -138,7 +138,7 @@ describe('blocked input and errors', () => {
   })
 
   it('a failed round load is an error', () => {
-    const loading = run(initialState, { type: 'START' }, { type: 'CHOOSE_CONSENT', consent: false, askKind: false })
+    const loading = reduce(initialState, { type: 'START', askKind: false })
     expect(reduce(loading, { type: 'ERROR', message: 'busy' })).toMatchObject({ phase: 'error', error: 'busy' })
   })
 
@@ -188,9 +188,8 @@ describe('presenter and idle', () => {
 
 describe('events that make no sense are ignored', () => {
   const cases: [string, State, Action][] = [
-    ['START on consent', reduce(initialState, { type: 'START' }), { type: 'START' }],
-    ['CHOOSE_CONSENT on attract', initialState, { type: 'CHOOSE_CONSENT', consent: true, askKind: false }],
-    ['CHOOSE_KIND on consent', reduce(initialState, { type: 'START' }), { type: 'CHOOSE_KIND', kind: 'fix' }],
+    ['START on choose', reduce(initialState, { type: 'START', askKind: true }), { type: 'START', askKind: true }],
+    ['CHOOSE_KIND on attract', initialState, { type: 'CHOOSE_KIND', kind: 'fix' }],
     ['CHOOSE_KIND during a round', atQuestion, { type: 'CHOOSE_KIND', kind: 'fix' }],
     ['ROUND_LOADED on attract', initialState, { type: 'ROUND_LOADED', round }],
     ['ROUND_LOADED during a question', atQuestion, { type: 'ROUND_LOADED', round }],

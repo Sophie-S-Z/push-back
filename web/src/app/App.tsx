@@ -2,7 +2,6 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Attract } from '../game/Attract'
 import { Choose } from '../game/Choose'
-import { Consent } from '../game/Consent'
 import { Standing } from '../game/Standing'
 import { Concept } from '../instrument/Concept'
 import { Evidence } from '../instrument/Evidence'
@@ -56,7 +55,7 @@ export function App() {
   /** What had focus when an overlay opened; it gets focus back when the overlay closes. */
   const opener = useRef<Element | null>(null)
   const reducedMotion = useReducedMotion()
-  const { screen, overlay, phase, consent, handle, round, kind } = state
+  const { screen, overlay, phase, handle, round, kind } = state
   /** The break-or-fix choice exists in live mode only; replay and the static demo play hold rounds. */
   const live = health?.mode === 'live'
 
@@ -94,10 +93,11 @@ export function App() {
 
   // Load a round whenever the round screen is waiting for one.
   useEffect(() => {
-    if (screen !== 'round' || phase !== 'loading' || consent === null) return
+    if (screen !== 'round' || phase !== 'loading') return
     const ctrl = new AbortController()
     // A switch to replay since the choice makes it a hold round. The server's answer has the last word.
-    createRound({ consent, handle, kind: live ? kind : 'hold' }, ctrl.signal).then(
+    // Every round is logged for research; the attract and round screens say so (no opt-out screen).
+    createRound({ consent: true, handle, kind: live ? kind : 'hold' }, ctrl.signal).then(
       (next) => dispatch({ type: 'ROUND_LOADED', round: next }),
       (err: unknown) => {
         if (ctrl.signal.aborted) return
@@ -108,7 +108,7 @@ export function App() {
     return () => {
       ctrl.abort()
     }
-  }, [screen, phase, consent, handle, kind, live])
+  }, [screen, phase, handle, kind, live])
 
   // After an error, show the message briefly, then start a new round (NFR-07).
   // The server may have just switched to replay, so re-read the mode at once.
@@ -206,10 +206,7 @@ export function App() {
         <AnimatePresence mode="wait">
           <motion.main key={screen} {...enter} inert={overlay !== null} className="min-h-0">
             {screen === 'attract' && (
-              <Attract records={records} crowd={crowd} onStart={() => dispatch({ type: 'START' })} />
-            )}
-            {screen === 'consent' && (
-              <Consent onChoose={(c) => dispatch({ type: 'CHOOSE_CONSENT', consent: c, askKind: live })} />
+              <Attract records={records} crowd={crowd} onStart={() => dispatch({ type: 'START', askKind: live })} />
             )}
             {screen === 'choose' && <Choose onChoose={(k) => dispatch({ type: 'CHOOSE_KIND', kind: k })} />}
             {screen === 'round' && (
@@ -225,6 +222,7 @@ export function App() {
               <Standing
                 stats={stats}
                 handle={handle}
+                results={state.results}
                 roundsPlayed={state.roundsPlayed}
                 onTryAgain={() => dispatch({ type: 'TRY_AGAIN', askKind: live })}
                 onDone={() => dispatch({ type: 'FINISH' })}

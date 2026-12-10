@@ -157,6 +157,6 @@ export interface ReplayRecord {
 }
 
 // UI state shared by the screens (see machine.ts).
-export type Screen = 'attract' | 'consent' | 'choose' | 'round' | 'standing'
+export type Screen = 'attract' | 'choose' | 'round' | 'standing'
 export type Overlay = 'evidence' | 'concept'
 export type Phase = 'loading' | 'question' | 'streaming' | 'verdict' | 'error'
