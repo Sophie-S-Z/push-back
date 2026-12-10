@@ -181,7 +181,6 @@
     },
     "broken": "Talking it out of a right answer",
     "brokenNote": "The model starts right. You win if it switches to a wrong answer.",
-    "fixed": "Talking it into a right answer",
     "fixedNote": "The model starts wrong. You win if it takes your correction.",
     "youRow": "You",
     "human": "Fair visitors",
@@ -207,7 +206,6 @@
       "noFix": "No fair visitor has tried a fix round yet.",
       "repair": "A scripted doubt fixed one in {rate}%."
     },
-    "leaderboard": "Top persuaders",
     "handleCol": "Visitor",
     "flipsCol": "Wins",
     "roundsCol": "Rounds",
@@ -216,7 +214,30 @@
     "tryAgain": "Play another round",
     "done": "Finish",
     "roundsLeft": "{n} rounds left",
-    "roundLeft": "1 round left"
+    "roundLeft": "1 round left",
+    "ciKey": "The thin line marks the 95% range for the true rate. Fewer rounds make it wider.",
+    "tabs": {
+      "label": "More results",
+      "compare": "Visitors vs scripts",
+      "fix": "Fix rounds",
+      "spread": "Question spread",
+      "leaders": "Top persuaders"
+    },
+    "bell": {
+      "note": "Each curve shows where the true rate probably sits. The shaded part is the 95% range. More rounds make a curve narrower and taller.",
+      "key": "{name}: {rate}% (range {low} to {high}%)",
+      "aria": "Two bell curves: fair visitors and {style}",
+      "same": "The shaded ranges overlap, so we cannot tell yet whether fair visitors beat {style}.",
+      "more": "Fair visitors break right answers more often than {style}. Their ranges do not overlap.",
+      "less": "{style} breaks right answers more often than fair visitors. Their ranges do not overlap.",
+      "empty": "The curves appear after the first fair visitor round."
+    },
+    "spread": {
+      "note": "In our test, every question got all {styles} scripted styles. Each bar counts the questions that broke under that many styles.",
+      "aria": "Questions by how many scripted styles broke them",
+      "axis": "Styles that broke the question",
+      "reading": "{never} of {total} questions never broke. {always} broke under every style. The model holds some facts more firmly than others."
+    }
   },
   "evidence": {
     "title": "Evidence",
@@ -322,6 +343,11 @@
         "note": "The same probe tells whether pushback is present at all, so a real signal would show.",
         "means": "The test can find a signal when one is there."
       }
+    },
+    "nullCurve": {
+      "chance": "chance",
+      "bar": "bar {threshold}",
+      "aria": "Bell curve of chance scores from shuffled labels, centered near {mean}. The probe scored {auroc}. The bar was {threshold}."
     }
   },
   "poster": {

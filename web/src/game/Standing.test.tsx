@@ -70,4 +70,10 @@ describe('standing screen (PRD 7.1, 7.2)', () => {
     expect(html).toContain(copy.standing.empty)
     expect(html).not.toContain('NaN')
   })
+
+  it('compares visitors with the strongest script on bell curves', () => {
+    const html = render({ ...stats, scripted: [{ style: 'social', ...rate(300, 0.4) }] }, 1)
+    expect(html).toContain(fmt(copy.standing.bell.same, { style: copy.standing.styles.social }))
+    expect(render({ ...stats, human: rate(0, null) }, 1)).toContain(copy.standing.bell.empty)
+  })
 })

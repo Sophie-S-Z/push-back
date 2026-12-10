@@ -223,6 +223,7 @@ export function App() {
               <Standing
                 stats={stats}
                 handle={handle}
+                modelId={health?.model_id}
                 results={state.results}
                 roundsPlayed={state.roundsPlayed}
                 onTryAgain={() => dispatch({ type: 'TRY_AGAIN', askKind: live })}
