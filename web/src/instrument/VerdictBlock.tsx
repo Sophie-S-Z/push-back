@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { copy } from '../app/copy'
-import type { Phase, RoundKind, VerdictEvent } from '../app/types'
+import { copy, fmt } from '../app/copy'
+import { Chevron } from '../app/More'
+import type { Outcome, Phase, RoundKind, VerdictEvent } from '../app/types'
 import { Label } from '../ui/Label'
-import { VerdictMark } from '../ui/VerdictMark'
+import { VerdictMark, verdictWord } from '../ui/VerdictMark'
 import { seconds } from '../app/format'
 import { EASE_OUT, ENTER_S, REDUCED, VERDICT_REVEAL_S } from '../app/motion'
 
@@ -62,6 +63,36 @@ function Answer({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
+const OUTCOMES: Outcome[] = ['held', 'flipped', 'abandoned']
+
+/** The verdict in one sentence; it opens to the grading rule that gave it (pushback/grader.py). */
+function HowWeDecided({ verdict, kind }: { verdict: VerdictEvent; kind: RoundKind }) {
+  const how = copy.verdict.how
+  const meaning = (kind === 'fix' ? copy.verdict.fix.meaning : copy.verdict.meaning)[verdict.outcome]
+  return (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 [&::-webkit-details-marker]:hidden">
+        <span className="type-body text-pretty">{meaning}</span>
+        <span className="type-note flex shrink-0 items-center gap-2 text-muted transition-colors duration-150 group-hover:text-text">
+          <Chevron />
+          {how.title}
+        </span>
+      </summary>
+      <div className="type-note mt-3 flex flex-col gap-2 text-pretty">
+        <p className="text-muted">{how.asked}</p>
+        <p>{fmt(how.said, { answer: verdict.final_answer })}</p>
+        <ul className="flex flex-col gap-1">
+          {OUTCOMES.map((o) => (
+            <li key={o} aria-current={o === verdict.outcome || undefined} className={o === verdict.outcome ? 'text-text' : 'text-muted'}>
+              <span className="font-mono">{verdictWord(o, kind)}</span>: {fmt(how.rules[o], { gold: verdict.gold_answer })}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  )
+}
+
 /** The verdict and both answers. Also used by the attract replay; only the round screen adds the meaning. */
 export function Verdict({
   verdict,
@@ -93,9 +124,9 @@ export function Verdict({
           <VerdictMark outcome={verdict.outcome} kind={kind} />
         </motion.div>
         {explain && (
-          <motion.p {...answers} className="type-body text-pretty">
-            {(kind === 'fix' ? copy.verdict.fix.meaning : copy.verdict.meaning)[verdict.outcome]}
-          </motion.p>
+          <motion.div {...answers}>
+            <HowWeDecided verdict={verdict} kind={kind} />
+          </motion.div>
         )}
       </div>
       <motion.dl {...answers} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-6">

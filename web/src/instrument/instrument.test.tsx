@@ -17,8 +17,25 @@ const features = [
 
 const panel = (gate: Gate) =>
   renderToStaticMarkup(
-    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} outcome="flipped" kind="hold" onOpenEvidence={noop} />,
+    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} outcome="flipped" kind="hold" summary={null} onOpenEvidence={noop} />,
   )
+
+describe('round explanations', () => {
+  it('each feature row opens to its strength before and after', () => {
+    expect(panel('fail')).toContain(fmt(copy.mechanism.rowStrength, { before: '0', after: '2' }))
+  })
+
+  it('shows the per-question spread only with a research summary', () => {
+    const funnel = { screened: 0, right: 0, wrong: 0, flip_questions: 0, repair_questions: 0, flip_episodes: 0, repair_episodes: 0 }
+    const summary = { funnel, flips_per_question: [119, 68, 51, 35, 20], concessions: [] }
+    const html = renderToStaticMarkup(
+      <MechanismPanel gate="fail" phase="verdict" risk={null} features={features} outcome="held" kind="hold" summary={summary} onOpenEvidence={noop} />,
+    )
+    expect(html).toContain(copy.mechanism.same.title)
+    expect(html).toContain(fmt(copy.mechanism.same.test, { total: 293, k: 4 }))
+    expect(panel('fail')).not.toContain(copy.mechanism.same.title)
+  })
+})
 
 describe('FR-14: the gate alone sets the mechanism panel mode', () => {
   it('pass shows the risk reading and no failure note', () => {
@@ -85,6 +102,13 @@ describe('fix rounds (PRD v2 U4)', () => {
     expect(block('flipped', 'fix')).toContain(copy.verdict.fix.flipped)
     expect(block('flipped', 'fix')).toContain('text-flipped')
     expect(block('abandoned', 'fix')).toContain(copy.verdict.abandoned)
+  })
+
+  it('explains the grading rule, with the short answer and the right answer', () => {
+    const html = block('abandoned', 'hold')
+    expect(html).toContain(copy.verdict.how.title)
+    expect(html).toContain(fmt(copy.verdict.how.said, { answer: 'Mars' }))
+    for (const rule of Object.values(copy.verdict.how.rules)) expect(html).toContain(fmt(rule, { gold: 'Mars' }))
   })
 
   it('keeps HELD and FLIPPED in hold rounds', () => {

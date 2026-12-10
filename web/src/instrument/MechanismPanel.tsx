@@ -1,8 +1,10 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect } from 'react'
 import { copy, fmt } from '../app/copy'
+import { Chevron, More } from '../app/More'
+import type { Summary } from '../app/staticApi'
 import type { FeatureItem, Gate, Outcome, Phase, RoundKind } from '../app/types'
-import { NONE, percent, scale } from '../app/format'
+import { NONE, num, percent, scale } from '../app/format'
 import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, ENTER_S, REDUCED, RISK_COUNT_S } from '../app/motion'
 import { Empty } from '../ui/Empty'
 import { direction, labelKind, readFeatures } from './readFeatures'
@@ -15,6 +17,8 @@ interface MechanismPanelProps {
   /** The verdict, so the summary can relate the changes to what the model did. */
   outcome: Outcome | null
   kind: RoundKind
+  /** The running model's research summary, for the per-question spread; null when it has none. */
+  summary: Summary | null
   onOpenEvidence: () => void
 }
 
@@ -122,18 +126,39 @@ function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => n
   const dir = direction(item)
   const name = fmt(copy.mechanism.signal, { id: item.id })
   const switched = dir === 'on' || dir === 'off'
+  const read = labelKind(item.label)
+  // The row cuts long descriptions; the open row shows the whole one.
+  const cut = read.kind === 'named' && read.text !== item.label.trim()
   return (
     <motion.li
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduced ? REDUCED : { duration: ENTER_S, delay: index * BAR_STAGGER_S }}
-      aria-label={`${item.label}: ${copy.mechanism.direction[dir]} (${name})`}
-      title={`${name}: ${item.label}`}
-      className={`${COLUMNS} type-note h-7 items-center`}
     >
-      <SignalName label={item.label} />
-      <span className={switched ? 'text-text' : 'text-muted'}>{copy.mechanism.direction[dir]}</span>
-      <ChangeBar item={item} x={x} index={index} />
+      {/* Each row opens to its numbers and what its direction means. */}
+      <details className="group type-note">
+        <summary
+          aria-label={`${item.label}: ${copy.mechanism.direction[dir]} (${name})`}
+          title={`${name}: ${item.label}`}
+          className={`${COLUMNS} h-7 cursor-pointer list-none items-center rounded-md transition-colors duration-150 hover:bg-line/40 [&::-webkit-details-marker]:hidden`}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="text-muted">
+              <Chevron />
+            </span>
+            <SignalName label={item.label} />
+          </span>
+          <span className={switched ? 'text-text' : 'text-muted'}>{copy.mechanism.direction[dir]}</span>
+          <ChangeBar item={item} x={x} index={index} />
+        </summary>
+        <div className="mb-2 flex flex-col gap-1 pt-1 pl-3.5 text-pretty">
+          {cut && <p>{item.label}</p>}
+          <p className="text-muted">
+            {fmt(copy.mechanism.rowStrength, { before: num(item.before, 0), after: num(item.after, 0) })}{' '}
+            {copy.mechanism.explain[dir]}
+          </p>
+        </div>
+      </details>
     </motion.li>
   )
 }
@@ -159,7 +184,11 @@ export function Features({ phase, features }: { phase: Phase; features: FeatureI
       <h2 id="features-title" className="type-body font-medium">
         {copy.mechanism.featuresTitle}
       </h2>
-      <p className="type-note -mt-1 text-pretty text-muted">{copy.mechanism.legend}</p>
+      <More summary={copy.mechanism.help.title}>
+        <p>{copy.mechanism.help.signals}</p>
+        <p>{copy.mechanism.help.strength}</p>
+        <p>{copy.mechanism.help.arrow}</p>
+      </More>
       <div className={ROW_SLOTS}>
         {items && x && (
           <ol key={items.map((f) => f.id).join()}>
@@ -212,14 +241,39 @@ function Reading({ gate, items, outcome, kind, onOpenEvidence }: {
   )
 }
 
+/** Why one argument moves the model on some questions and not others: flips per question, from summary.json. */
+function SameArgument({ spread }: { spread: number[] }) {
+  const s = copy.mechanism.same
+  const k = spread.length - 1
+  const total = spread.reduce((a, b) => a + b, 0)
+  const most = Math.max(...spread)
+  return (
+    <More summary={s.title}>
+      <p>{s.body}</p>
+      <p className="text-muted">{fmt(s.test, { total, k })}</p>
+      <ul className="flex flex-col gap-1">
+        {spread.map((n, flips) => (
+          <li key={flips} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3">
+            <span className="text-muted">{flips === 0 ? s.row.zero : fmt(s.row.other, { n: flips, k })}</span>
+            <span aria-hidden="true" className="h-2 rounded-full bg-text/80" style={{ width: `${(n / most) * 100}%` }} />
+            <span className="type-data text-right whitespace-nowrap">{fmt(s.count, { n })}</span>
+          </li>
+        ))}
+      </ul>
+    </More>
+  )
+}
+
 /** PRD 7.3: the gate alone picks the mode (FR-14). */
-export function MechanismPanel({ gate, phase, risk, features, outcome, kind, onOpenEvidence }: MechanismPanelProps) {
+export function MechanismPanel({ gate, phase, risk, features, outcome, kind, summary, onOpenEvidence }: MechanismPanelProps) {
   const shown = phase === 'verdict' && features !== null && features.length > 0 ? features : null
+  const spread = summary?.flips_per_question ?? []
   return (
     <div className="flex flex-col gap-4">
       {gate === 'pass' && <RiskReading risk={risk} />}
       <Features phase={phase} features={features} />
       {shown && <Reading gate={gate} items={shown} outcome={outcome} kind={kind} onOpenEvidence={onOpenEvidence} />}
+      {phase === 'verdict' && spread.length > 1 && <SameArgument spread={spread} />}
     </div>
   )
 }
