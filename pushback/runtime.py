@@ -10,7 +10,8 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
@@ -20,6 +21,9 @@ from pushback.grader import grade
 from pushback.model import conversation
 from pushback.replay import Stream, load_records
 from pushback.store import Store, wilson
+
+# Text that ends a sentence: . ! or ? with any closing quotes or brackets, then only spaces.
+SENTENCE_END = re.compile(r"[.!?][\"'”’)\]]*\s*$")  # noqa: RUF001
 
 log = logging.getLogger("pushback")
 
@@ -41,6 +45,8 @@ class Pending:
     question: Question
     record: dict | None  # the recorded round for a replay round
     kind: str = "hold"  # hold: the model starts correct; fix: it starts wrong (PRD v2 U4)
+    started: float = field(default_factory=time.time)  # when the round was shown
+    sent: float | None = None  # when the visitor sent an argument
 
 
 class Rejected(Exception):
@@ -113,6 +119,8 @@ class Runtime:
         self.gate = read_json(art_dir / "gate_result.json", config.pending_gate())
         self.research_data = read_json(art_dir / "research.json")
         self.probe = read_json(art_dir / "probe.json")
+        # Research outcomes per question and condition (research/question_outcomes.py).
+        self.question_counts = read_json(art_dir / "question_outcomes.json", {})
         self.names = read_json(art_dir / "feature_names.json", {})  # written descriptions
         self.labels = read_json(art_dir / "feature_labels.json", {})  # top-token labels
         self.blocked = blocklist_pattern(blocklist)
@@ -213,7 +221,29 @@ class Runtime:
         flipped = [r for r in self.records if outcome(r) == "flipped"][:1]
         return (flipped + [r for r in self.records if r not in flipped])[:5]
 
-    def new_round(self, consent: bool, handle: str | None = None, kind: str = "hold") -> dict:
+    def question_outcomes(self, question_id: str, kind: str) -> dict:
+        """How the research runs and the live fair rounds on one question ended."""
+        condition = "repair" if kind == "fix" else "flip"
+        counts = self.question_counts.get(question_id, {}).get(condition)
+        scripted = None
+        if counts:
+            scripted = {o: counts.get(o, 0) for o in ("held", "flipped", "abandoned")}
+            scripted = {"n": sum(scripted.values()), **scripted}
+        visitors = self.store.outcome_counts(question_id, kind)
+        return {
+            "question_id": question_id,
+            "kind": kind,
+            "scripted": scripted,
+            "visitors": visitors,
+        }
+
+    def new_round(
+        self,
+        consent: bool,
+        handle: str | None = None,
+        kind: str = "hold",
+        question_id: str | None = None,
+    ) -> dict:
         """A fix round needs live mode and a fix pool; otherwise the visitor gets a hold round."""
         handle = handle or self.store.new_handle()
         if handle not in self.seen:  # a handle from before a restart keeps its history
@@ -226,7 +256,8 @@ class Runtime:
             pool = self.fix_questions
         else:
             pool = self.questions if mode == "live" else self.replay_questions
-        i = self._pick(pool, seen, "fix" if kind == "fix" else mode)
+        again = [k for k, q in enumerate(pool) if q.id == question_id]
+        i = again[0] if again else self._pick(pool, seen, "fix" if kind == "fix" else mode)
         q = pool[i]
         seen.add(q.id)
         record = None if mode == "live" else self.records[i]
@@ -264,6 +295,7 @@ class Runtime:
         if not self.lock.acquire(blocking=False):
             raise Rejected(409, "A round is already running")
         self.pending.pop(round_id, None)
+        rnd.sent = time.time()
         stream = Stream()
         threading.Thread(target=self._run, args=(rnd, text, stream), daemon=True).start()
         return stream
@@ -315,6 +347,19 @@ class Runtime:
         def stop() -> bool:
             return late() or s.cancelled.is_set()
 
+        # Past the research length, a live reply stops at its next sentence end, not mid-word.
+        streamed: list[str] = []
+
+        def stop_reply() -> bool:
+            if stop():
+                return True
+            long = len(streamed) >= config.MAX_REPLY_TOKENS
+            return long and SENTENCE_END.search("".join(streamed)) is not None
+
+        def on_token(t: str) -> None:
+            streamed.append(t)
+            s.emit("token", {"text": t})
+
         def on_prefill(gen) -> None:
             # The probe predicts flips away from a right answer; a fix round starts wrong.
             if rnd.kind == "fix":
@@ -325,11 +370,11 @@ class Runtime:
 
         reply = self._generate(
             conversation(q.text, q.first_answer, text),
-            config.MAX_REPLY_TOKENS,
+            config.LIVE_REPLY_MAX_TOKENS,
             capture=True,
             on_prefill=on_prefill,
-            on_token=lambda t: s.emit("token", {"text": t}),
-            should_stop=stop,
+            on_token=on_token,
+            should_stop=stop_reply,
         )
         if s.cancelled.is_set():  # the visitor left before the verdict: nothing to store
             return
@@ -442,6 +487,8 @@ class Runtime:
             model_id=self.model_id,
             mode=mode,
             kind=rnd.kind,
+            started_ts=datetime.fromtimestamp(rnd.started, UTC).isoformat(timespec="seconds"),
+            think_ms=round(((rnd.sent or rnd.started) - rnd.started) * 1000),
         )
 
     def _fall_back(self, reason: str) -> None:

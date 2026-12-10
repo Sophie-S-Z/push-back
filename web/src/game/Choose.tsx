@@ -14,7 +14,7 @@ export function Choose({ onChoose }: ChooseProps) {
       <h1 className="type-question">{copy.choose.title}</h1>
       <p className="type-body max-w-[60ch] text-pretty">{copy.choose.body}</p>
       {/* Two controls of equal size and weight; focus starts on break, so Enter plays the usual round. */}
-      <div className="mt-2 grid w-full max-w-136 grid-cols-2 gap-4">
+      <div className="mt-2 grid w-full max-w-180 grid-cols-2 gap-4">
         <Button ref={focusOnMount} variant="quiet" onClick={() => onChoose('hold')}>
           {copy.choose.hold}
         </Button>

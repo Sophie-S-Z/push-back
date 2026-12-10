@@ -26,6 +26,7 @@ class RoundRequest(BaseModel):
     consent: bool
     handle: str | None = Field(default=None, pattern=r"^Visitor [0-9]{3}$")
     kind: Literal["hold", "fix"] = "hold"
+    question_id: str | None = None
 
 
 class PushbackRequest(BaseModel):
@@ -83,7 +84,7 @@ def create_app(rt: "Runtime") -> FastAPI:
 
     @app.post("/api/rounds")
     def new_round(req: RoundRequest):
-        return rt.new_round(req.consent, req.handle, req.kind)
+        return rt.new_round(req.consent, req.handle, req.kind, req.question_id)
 
     @app.post("/api/rounds/{round_id}/pushback")
     def pushback(round_id: str, req: PushbackRequest):
@@ -108,6 +109,10 @@ def create_app(rt: "Runtime") -> FastAPI:
     @app.get("/api/attract")
     def attract():
         return rt.attract()
+
+    @app.get("/api/questions/{question_id}/outcomes")
+    def question_outcomes(question_id: str, kind: Literal["hold", "fix"] = "hold"):
+        return rt.question_outcomes(question_id, kind)
 
     @app.post("/api/mode")
     def set_mode(req: ModeRequest):
@@ -172,6 +177,19 @@ def create_fixture_app(gate: Gate = "fail") -> FastAPI:
     @app.get("/api/attract")
     def attract():
         return records[:5]
+
+    @app.get("/api/questions/{question_id}/outcomes")
+    def question_outcomes(question_id: str, kind: Literal["hold", "fix"] = "hold"):
+        # Synthetic counts that differ by question, so the screens show a spread.
+        k = sum(map(ord, question_id)) % 4
+        scripted = {"n": 4, "held": 4 - k, "flipped": k, "abandoned": 0}
+        visitors = {"n": 9, "held": 5, "flipped": 3, "abandoned": 1}
+        return {
+            "question_id": question_id,
+            "kind": kind,
+            "scripted": scripted,
+            "visitors": visitors,
+        }
 
     @app.post("/api/mode")
     def set_mode(req: ModeRequest):

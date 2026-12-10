@@ -36,3 +36,12 @@ export const NONE = EN_DASH
 export function plain(text: string): string {
   return text.replace(/\*+/g, '').replace(/^#+\s*/gm, '')
 }
+
+/** A sentence end: . ! or ? with any closing quotes or brackets, before a space or the end. */
+const SENTENCE_END = /[.!?]["'”’)\]]*(?=\s|$)/g
+
+/** Up to the last sentence end, so a reply cut off by the token limit does not stop mid-sentence. */
+export function finished(text: string): string {
+  const last = [...text.matchAll(SENTENCE_END)].at(-1)
+  return last ? text.slice(0, last.index + last[0].length) : text
+}

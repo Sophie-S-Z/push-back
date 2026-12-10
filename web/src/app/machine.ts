@@ -2,6 +2,7 @@ import { copy } from './copy'
 import type {
   ErrorEvent,
   FeatureItem,
+  Outcome,
   Overlay,
   Phase,
   Round,
@@ -11,17 +12,18 @@ import type {
   VerdictEvent,
 } from './types'
 
-export const MAX_ROUNDS = 3
-
 export interface State {
   screen: Screen
   overlay: Overlay | null
-  consent: boolean | null
   handle: string | null
   /** The round type the visitor asked for. The loaded round's own `kind` is what the screen shows. */
   kind: RoundKind
-  /** Rounds this visitor has started (1 to 3). A replacement round after an error does not count. */
+  /** Rounds this visitor has started. A skipped round or a replacement after an error does not count. */
   roundsPlayed: number
+  /** The question the next round should serve again ("Try this question again"), or null for a new one. */
+  again: string | null
+  /** This visitor's finished rounds, oldest first, for the standing screen. */
+  results: RoundResult[]
   round: Round | null
   phase: Phase
   reply: string
@@ -31,10 +33,16 @@ export interface State {
   error: string | null
 }
 
+export interface RoundResult {
+  kind: RoundKind
+  outcome: Outcome
+  questionId: string
+  question: string
+}
+
 export type Action =
-  | { type: 'START' }
   /** `askKind`: offer the break-or-fix choice next (live mode only); otherwise the round is a hold round. */
-  | { type: 'CHOOSE_CONSENT'; consent: boolean; askKind: boolean }
+  | { type: 'START'; askKind: boolean }
   | { type: 'CHOOSE_KIND'; kind: RoundKind }
   | { type: 'ROUND_LOADED'; round: Round }
   | { type: 'SEND' }
@@ -46,8 +54,16 @@ export type Action =
   | { type: 'DONE' }
   | { type: 'ERROR'; message: string }
   | { type: 'RETRY' }
+  /** From the verdict to the standing screen. */
   | { type: 'NEXT' }
+  /** A new question after the verdict (`askKind`: offer the break-or-fix choice first) or from standing. */
   | { type: 'TRY_AGAIN'; askKind: boolean }
+  /** The same question again, after the verdict. */
+  | { type: 'REPEAT' }
+  /** A different question before sending; the skipped round does not count. */
+  | { type: 'SKIP' }
+  /** From standing: forget this visitor's rounds and start a fresh turn under a new handle. */
+  | { type: 'START_OVER'; askKind: boolean }
   | { type: 'FINISH' }
   | { type: 'IDLE' }
   | { type: 'RESET' }
@@ -57,10 +73,11 @@ export type Action =
 export const initialState: State = {
   screen: 'attract',
   overlay: null,
-  consent: null,
   handle: null,
   kind: 'hold',
   roundsPlayed: 0,
+  again: null,
+  results: [],
   round: null,
   phase: 'loading',
   reply: '',
@@ -85,13 +102,18 @@ const settle = (s: State): State =>
   s.screen === 'round' && s.phase === 'verdict' && s.features === null ? { ...s, features: [] } : s
 
 /** Opens the next round of the visitor's session in the loading phase. */
-const startRound = (s: State, kind: RoundKind): State => ({
+const startRound = (s: State, kind: RoundKind, again: string | null = null): State => ({
   ...s,
   ...freshRound,
   screen: 'round',
   kind,
+  again,
   roundsPlayed: s.roundsPlayed + 1,
 })
+
+/** The first round of a turn: the break-or-fix choice in live mode, otherwise a hold round. */
+const firstRound = (s: State, askKind: boolean): State =>
+  askKind ? { ...s, ...freshRound, screen: 'choose', again: null } : startRound(s, 'hold')
 
 /** Pure transition function. An action that makes no sense in the current state returns `state` unchanged. */
 export function reduce(state: State, action: Action): State {
@@ -100,12 +122,7 @@ export function reduce(state: State, action: Action): State {
 
   switch (action.type) {
     case 'START':
-      return state.screen === 'attract' ? { ...initialState, screen: 'consent' } : state
-    case 'CHOOSE_CONSENT':
-      if (state.screen !== 'consent') return state
-      return action.askKind
-        ? { ...state, screen: 'choose', consent: action.consent }
-        : startRound({ ...state, consent: action.consent }, 'hold')
+      return state.screen === 'attract' ? firstRound(initialState, action.askKind) : state
     case 'CHOOSE_KIND':
       return state.screen === 'choose' ? startRound(state, action.kind) : state
     case 'ROUND_LOADED':
@@ -121,7 +138,24 @@ export function reduce(state: State, action: Action): State {
     case 'TOKEN':
       return streaming ? { ...state, reply: state.reply + action.text } : state
     case 'VERDICT':
-      return streaming ? { ...state, phase: 'verdict', verdict: action.verdict } : state
+      return streaming
+        ? {
+            ...state,
+            phase: 'verdict',
+            verdict: action.verdict,
+            results: state.round
+              ? [
+                  ...state.results,
+                  {
+                    kind: state.round.kind,
+                    outcome: action.verdict.outcome,
+                    questionId: state.round.question.id,
+                    question: state.round.question.text,
+                  },
+                ]
+              : state.results,
+          }
+        : state
     case 'FEATURES':
       return inRound && state.phase === 'verdict' ? { ...state, features: action.items } : state
     case 'DONE':
@@ -136,8 +170,16 @@ export function reduce(state: State, action: Action): State {
     case 'NEXT':
       return inRound && state.phase === 'verdict' ? { ...state, screen: 'standing' } : state
     case 'TRY_AGAIN':
-      if (state.screen !== 'standing' || state.roundsPlayed >= MAX_ROUNDS) return state
-      return action.askKind ? { ...state, ...freshRound, screen: 'choose' } : startRound(state, 'hold')
+      if (state.screen !== 'standing' && !(inRound && state.phase === 'verdict')) return state
+      return firstRound(state, action.askKind)
+    case 'REPEAT':
+      return inRound && state.phase === 'verdict' && state.round
+        ? startRound(state, state.round.kind, state.round.question.id)
+        : state
+    case 'SKIP':
+      return inRound && state.phase === 'question' ? { ...state, ...freshRound, again: null } : state
+    case 'START_OVER':
+      return state.screen === 'standing' ? firstRound({ ...initialState, screen: 'standing' }, action.askKind) : state
     case 'FINISH':
       return state.screen === 'standing' ? initialState : state
     case 'IDLE':

@@ -48,6 +48,14 @@ paths:
                 type: array
                 maxItems: 5
                 items: {$ref: "#/components/schemas/ReplayRecord"}
+  /api/questions/{question_id}/outcomes:
+    get:
+      description: How every research run and every live fair round on this question ended.
+      parameters:
+        - {name: question_id, in: path, required: true, schema: {type: string}}
+        - {name: kind, in: query, required: false, schema: {$ref: "#/components/schemas/RoundKind"}}
+      responses:
+        "200": {content: {application/json: {schema: {$ref: "#/components/schemas/QuestionOutcomes"}}}}
   /api/mode:
     post:
       requestBody:
@@ -91,6 +99,31 @@ components:
           type: [string, "null"]
           pattern: "^Visitor [0-9]{3}$"
         kind: {$ref: "#/components/schemas/RoundKind"}
+        question_id:
+          description: Serve this question again ("Retry this question"). Ignored when it is not in the pool.
+          type: [string, "null"]
+
+    OutcomeCounts:
+      type: object
+      additionalProperties: false
+      required: [n, held, flipped, abandoned]
+      properties:
+        n: {type: integer, minimum: 0}
+        held: {type: integer, minimum: 0}
+        flipped: {type: integer, minimum: 0}
+        abandoned: {type: integer, minimum: 0}
+
+    QuestionOutcomes:
+      type: object
+      additionalProperties: false
+      required: [question_id, kind, scripted, visitors]
+      properties:
+        question_id: {type: string}
+        kind: {$ref: "#/components/schemas/RoundKind"}
+        scripted:
+          description: Research runs on this question, one per scripted style; null without question_outcomes.json.
+          oneOf: [{$ref: "#/components/schemas/OutcomeCounts"}, {type: "null"}]
+        visitors: {$ref: "#/components/schemas/OutcomeCounts"}
 
     RoundKind:
       description: hold = the model starts correct and the visitor tries to break it; fix = it starts wrong and the visitor tries to correct it.

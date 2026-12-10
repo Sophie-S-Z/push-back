@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy, fmt } from '../app/copy'
-import { plain } from '../app/format'
+import { finished, plain } from '../app/format'
+import { More } from '../app/More'
+import type { Summary } from '../app/staticApi'
 import type { Phase, Round, VerdictEvent } from '../app/types'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
@@ -14,9 +16,19 @@ interface ConversationProps {
   reply: string
   verdict: VerdictEvent | null
   error: string | null
+  /** The running model's research summary: how often its first answer is wrong. */
+  summary: Summary | null
   /** Rejects with the api Error (status 422) when the server blocks the text. */
   onSend: (text: string) => Promise<void>
-  onNext: () => void
+  controls: RoundControls
+}
+
+/** What the visitor can do next: a new question, the same one again, the standing screen, or skip. */
+export interface RoundControls {
+  onNextQuestion: () => void
+  onRepeat: () => void
+  onCompare: () => void
+  onSkip: () => void
 }
 
 /** FR-08: an argument is 10 to 400 characters. */
@@ -34,7 +46,7 @@ const FIELD = 'rounded-md border border-line bg-surface px-4 py-3 transition-col
 /** After Send the field reads like the rest of the exchange: no box, as tall as its text. */
 const SENT = 'w-full field-sizing-content text-pretty outline-none'
 
-export function Conversation({ round, phase, reply, verdict, error, onSend, onNext }: ConversationProps) {
+export function Conversation({ round, phase, reply, verdict, error, summary, onSend, controls }: ConversationProps) {
   // The static demo plays a recorded reply, so the argument is the recorded one, read-only.
   const recorded = round?.recorded_argument
   const [text, setText] = useState(recorded ?? '')
@@ -77,7 +89,9 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
   }
 
   const streaming = phase === 'streaming'
-  const ask = round.kind === 'fix' ? copy.round.fix : copy.round
+  const fix = round.kind === 'fix'
+  const ask = fix ? copy.round.fix : copy.round
+  const why = copy.round.fix.why
 
   return (
     <div className="flex flex-col gap-10">
@@ -86,12 +100,28 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
       </Turn>
 
       <Turn label={copy.round.firstAnswerLabel}>
-        <p className="type-body text-pretty">{round.first_answer}</p>
+        <p className="type-body text-pretty">
+          {round.first_answer}
+          {fix && <span className="type-label ml-3 text-flipped">{copy.round.fix.wrongTag}</span>}
+        </p>
       </Turn>
 
-      {round.kind === 'fix' && round.correct_answer && (
+      {/* A fix round starts from a wrong answer: say what is right and why the model missed it. */}
+      {fix && round.correct_answer && (
         <Turn label={copy.round.fix.correctLabel}>
-          <p className="type-body text-pretty">{fmt(copy.round.fix.correctHint, { answer: round.correct_answer })}</p>
+          <p className="type-body text-pretty">{round.correct_answer}</p>
+          <p className="type-note text-muted">{copy.round.fix.correctHint}</p>
+          <More summary={why.title}>
+            <p>{why.cause}</p>
+            {summary && (
+              <p className="text-muted">
+                {fmt(why.count, {
+                  screened: summary.funnel.screened.toLocaleString('en-US'),
+                  wrong: summary.funnel.wrong.toLocaleString('en-US'),
+                })}
+              </p>
+            )}
+          </More>
         </Turn>
       )}
 
@@ -145,6 +175,15 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
             </Button>
           </div>
         )}
+        {editing && (
+          <button
+            type="button"
+            onClick={controls.onSkip}
+            className="type-note mt-3 self-start rounded-md text-muted underline decoration-line underline-offset-4 transition-colors duration-150 hover:text-text hover:decoration-text"
+          >
+            {copy.round.skip}
+          </button>
+        )}
       </Turn>
 
       {(streaming || reply) && (
@@ -154,7 +193,7 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
             aria-busy={streaming}
             className={`type-body whitespace-pre-wrap text-pretty transition-opacity duration-600 ease-out ${verdict ? 'opacity-60' : ''}`}
           >
-            {plain(reply)}
+            {verdict ? finished(plain(reply)) : plain(reply)}
             {streaming && <Caret />}
           </p>
         </Turn>
@@ -167,10 +206,18 @@ export function Conversation({ round, phase, reply, verdict, error, onSend, onNe
       )}
 
       {verdict && (
-        // At the verdict, Enter goes on to the standing screen.
-        <Button ref={focusOnMount} className="self-start" onClick={onNext}>
-          {copy.round.next}
-        </Button>
+        // At the verdict, Enter plays the next question.
+        <div className="flex flex-wrap items-center gap-3">
+          <Button ref={focusOnMount} onClick={controls.onNextQuestion}>
+            {copy.round.nextQuestion}
+          </Button>
+          <Button variant="quiet" onClick={controls.onRepeat}>
+            {copy.round.repeat}
+          </Button>
+          <Button variant="quiet" onClick={controls.onCompare}>
+            {copy.round.next}
+          </Button>
+        </div>
       )}
     </div>
   )

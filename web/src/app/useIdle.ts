@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
-const IDLE_MS = 45_000
+/** Two minutes: long enough to read the results, short enough to reset an abandoned kiosk. */
+const IDLE_MS = 120_000
 const INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
 
 /** Calls onIdle after IDLE_MS with no pointer or keyboard input (FR-09). Inactive when `enabled` is false. */

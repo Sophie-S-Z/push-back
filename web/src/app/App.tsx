@@ -2,7 +2,6 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Attract } from '../game/Attract'
 import { Choose } from '../game/Choose'
-import { Consent } from '../game/Consent'
 import { Standing } from '../game/Standing'
 import { Concept } from '../instrument/Concept'
 import { Evidence } from '../instrument/Evidence'
@@ -21,8 +20,8 @@ const HEALTH_POLL_MS = 5_000
 /** PRD v2 U3: the crowd line on Attract refreshes this often while Attract is showing. */
 const TICKER_POLL_MS = 10_000
 const ERROR_RETRY_MS = 2_500
-/** Client backstop; the server cancels at 30 s and sends error{code: "timeout"}. */
-const STREAM_TIMEOUT_MS = 35_000
+/** Client backstop; the server cancels at 40 s (ROUND_TIMEOUT_S) and sends error{code: "timeout"}. */
+const STREAM_TIMEOUT_MS = 45_000
 const TIMED_OUT = 'timed out'
 
 // PRD 8.5: screen change = opacity + 8 px rise, 200 ms ease-out; reduced motion = 100 ms opacity only.
@@ -56,7 +55,7 @@ export function App() {
   /** What had focus when an overlay opened; it gets focus back when the overlay closes. */
   const opener = useRef<Element | null>(null)
   const reducedMotion = useReducedMotion()
-  const { screen, overlay, phase, consent, handle, round, kind } = state
+  const { screen, overlay, phase, handle, round, kind, again } = state
   /** The break-or-fix choice exists in live mode only; replay and the static demo play hold rounds. */
   const live = health?.mode === 'live'
 
@@ -94,10 +93,11 @@ export function App() {
 
   // Load a round whenever the round screen is waiting for one.
   useEffect(() => {
-    if (screen !== 'round' || phase !== 'loading' || consent === null) return
+    if (screen !== 'round' || phase !== 'loading') return
     const ctrl = new AbortController()
     // A switch to replay since the choice makes it a hold round. The server's answer has the last word.
-    createRound({ consent, handle, kind: live ? kind : 'hold' }, ctrl.signal).then(
+    // Every round and its text are logged for research (owner, December 10: no consent screen).
+    createRound({ consent: true, handle, kind: live ? kind : 'hold', question_id: again }, ctrl.signal).then(
       (next) => dispatch({ type: 'ROUND_LOADED', round: next }),
       (err: unknown) => {
         if (ctrl.signal.aborted) return
@@ -108,7 +108,7 @@ export function App() {
     return () => {
       ctrl.abort()
     }
-  }, [screen, phase, consent, handle, kind, live])
+  }, [screen, phase, handle, kind, live, again])
 
   // After an error, show the message briefly, then start a new round (NFR-07).
   // The server may have just switched to replay, so re-read the mode at once.
@@ -193,7 +193,8 @@ export function App() {
     onClose: () => dispatch({ type: 'CLOSE_OVERLAY' }),
   })
 
-  useIdle(screen !== 'attract' && overlay === null, () => dispatch({ type: 'IDLE' }))
+  // Never while the model replies: the visitor is reading, not idle.
+  useIdle(screen !== 'attract' && overlay === null && phase !== 'streaming', () => dispatch({ type: 'IDLE' }))
 
   const enter = reducedMotion ? ENTER_REDUCED : ENTER
   const closeOverlay = () => dispatch({ type: 'CLOSE_OVERLAY' })
@@ -206,18 +207,21 @@ export function App() {
         <AnimatePresence mode="wait">
           <motion.main key={screen} {...enter} inert={overlay !== null} className="min-h-0">
             {screen === 'attract' && (
-              <Attract records={records} crowd={crowd} onStart={() => dispatch({ type: 'START' })} />
-            )}
-            {screen === 'consent' && (
-              <Consent onChoose={(c) => dispatch({ type: 'CHOOSE_CONSENT', consent: c, askKind: live })} />
+              <Attract records={records} crowd={crowd} onStart={() => dispatch({ type: 'START', askKind: live })} />
             )}
             {screen === 'choose' && <Choose onChoose={(k) => dispatch({ type: 'CHOOSE_KIND', kind: k })} />}
             {screen === 'round' && (
               <RoundScreen
                 state={state}
                 gate={gate}
+                modelId={health?.model_id}
                 onSend={send}
-                onNext={() => dispatch({ type: 'NEXT' })}
+                controls={{
+                  onNextQuestion: () => dispatch({ type: 'TRY_AGAIN', askKind: live }),
+                  onRepeat: () => dispatch({ type: 'REPEAT' }),
+                  onCompare: () => dispatch({ type: 'NEXT' }),
+                  onSkip: () => dispatch({ type: 'SKIP' }),
+                }}
                 onOpenEvidence={() => toggleOverlay('evidence')}
               />
             )}
@@ -225,8 +229,10 @@ export function App() {
               <Standing
                 stats={stats}
                 handle={handle}
-                roundsPlayed={state.roundsPlayed}
+                modelId={health?.model_id}
+                results={state.results}
                 onTryAgain={() => dispatch({ type: 'TRY_AGAIN', askKind: live })}
+                onStartOver={() => dispatch({ type: 'START_OVER', askKind: live })}
                 onDone={() => dispatch({ type: 'FINISH' })}
               />
             )}

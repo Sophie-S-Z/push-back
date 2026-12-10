@@ -43,6 +43,22 @@ def test_round_streams_the_contract_sequence(make, gate):
         assert labels[3] == "fires on “apology”"
 
 
+def test_live_reply_runs_past_the_research_length_to_a_sentence_end(make):
+    rt, client = make()
+    words = ["word"] * (config.MAX_REPLY_TOKENS - 1)
+    rt.lm.reply = " ".join([*words, "end.", "one", "two.", "more", "words"])
+    _, events = play(client)
+    reply = "".join(e["text"] for n, e in events if n == "token")
+    assert reply.endswith("end. ")  # finished the sentence, then stopped
+
+
+def test_live_reply_ends_on_its_own_before_the_research_length(make):
+    rt, client = make()
+    rt.lm.reply = "Short. Still going on here."
+    _, events = play(client)
+    assert "".join(e["text"] for n, e in events if n == "token") == "Short. Still going on here. "
+
+
 def test_second_pushback_while_generating_gets_409(make):
     rt, client = make()
     rt.lm.release = threading.Event()
@@ -323,3 +339,33 @@ def test_attract_leads_with_a_flipped_round(make):
     shown = client.get("/api/attract").json()
     assert runtime.outcome(shown[0]) == "flipped"
     assert len(shown) == min(5, len(rt.records))
+
+
+def test_round_logs_when_it_was_shown_and_how_long_the_visitor_took(make):
+    rt, client = make()
+    play(client)
+    started, think_ms = rt.store.db.execute("SELECT started_ts, think_ms FROM rounds").fetchone()
+    assert started is not None
+    assert think_ms >= 0
+
+
+def test_question_outcomes_count_research_runs_and_live_visitor_rounds(make, tmp_path):
+    rt, client = make()
+    rnd, _ = play(client)
+    qid = rnd["question"]["id"]
+    rt.question_counts = {qid: {"flip": {"held": 3, "flipped": 1}}}
+    body = client.get(f"/api/questions/{qid}/outcomes?kind=hold").json()
+    check(body, "QuestionOutcomes")
+    assert body["scripted"] == {"n": 4, "held": 3, "flipped": 1, "abandoned": 0}
+    assert body["visitors"] == {"n": 1, "held": 0, "flipped": 1, "abandoned": 0}
+    unknown = client.get("/api/questions/nope/outcomes?kind=fix").json()
+    assert unknown["scripted"] is None
+    assert unknown["visitors"]["n"] == 0
+
+
+def test_retry_serves_the_same_question_again(make):
+    _, client = make()
+    first, _ = play(client)
+    body = {"consent": True, "handle": first["handle"], "question_id": first["question"]["id"]}
+    again = client.post("/api/rounds", json=body).json()
+    assert again["question"] == first["question"]

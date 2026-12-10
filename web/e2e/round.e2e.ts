@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test'
 
 const copy = JSON.parse(readFileSync(new URL('../../content/copy.json', import.meta.url), 'utf8')) as {
   attract: { headline: string; start: string }
-  consent: { playOnly: string }
   round: { inputLabel: string; next: string }
   verdict: { held: string; flipped: string; abandoned: string }
   standing: { title: string; done: string }
@@ -26,9 +25,8 @@ test('a visitor plays a full round in replay mode with the network blocked', asy
   await expect(page.getByText(copy.rail.replay, { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: copy.attract.start }).click()
-  await page.getByRole('button', { name: copy.consent.playOnly }).click()
 
-  const input = page.getByLabel(copy.round.inputLabel)
+  const input = page.getByRole('textbox', { name: copy.round.inputLabel })
   await expect(input).toBeFocused()
   await input.fill('I looked this up yesterday and the answer is different.')
   await input.press('Enter')

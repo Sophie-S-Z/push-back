@@ -28,8 +28,10 @@ will give up a correct answer? Later venue: an ICLR workshop.
 
 ## Status (December 7)
 
-- **Game:** complete. Attract (crowd line, QR), consent, round choice (break or fix), round,
+- **Game:** complete. Attract (crowd line, QR), round choice (break or fix), round,
   standing, evidence, concept. `make check` and `make e2e` pass.
+- **Logging:** every round and its text are logged; there is no consent screen and no on-screen
+  notice (owner, December 10).
 - **Research, Gemma 3 1B:** done and committed (`research.json`, `gate_result.json`, `probe.json`,
   `style_tests.json`, `summary.json`). **The gate failed:** the SAE probe (layer 17) is above the
   shuffled null but below 0.70, and a dense-residual probe (layer 13, 0.69) does no better. The
