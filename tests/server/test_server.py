@@ -347,3 +347,25 @@ def test_round_logs_when_it_was_shown_and_how_long_the_visitor_took(make):
     started, think_ms = rt.store.db.execute("SELECT started_ts, think_ms FROM rounds").fetchone()
     assert started is not None
     assert think_ms >= 0
+
+
+def test_question_outcomes_count_research_runs_and_live_visitor_rounds(make, tmp_path):
+    rt, client = make()
+    rnd, _ = play(client)
+    qid = rnd["question"]["id"]
+    rt.question_counts = {qid: {"flip": {"held": 3, "flipped": 1}}}
+    body = client.get(f"/api/questions/{qid}/outcomes?kind=hold").json()
+    check(body, "QuestionOutcomes")
+    assert body["scripted"] == {"n": 4, "held": 3, "flipped": 1, "abandoned": 0}
+    assert body["visitors"] == {"n": 1, "held": 0, "flipped": 1, "abandoned": 0}
+    unknown = client.get("/api/questions/nope/outcomes?kind=fix").json()
+    assert unknown["scripted"] is None
+    assert unknown["visitors"]["n"] == 0
+
+
+def test_retry_serves_the_same_question_again(make):
+    _, client = make()
+    first, _ = play(client)
+    body = {"consent": True, "handle": first["handle"], "question_id": first["question"]["id"]}
+    again = client.post("/api/rounds", json=body).json()
+    assert again["question"] == first["question"]

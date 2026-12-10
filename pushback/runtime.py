@@ -119,6 +119,8 @@ class Runtime:
         self.gate = read_json(art_dir / "gate_result.json", config.pending_gate())
         self.research_data = read_json(art_dir / "research.json")
         self.probe = read_json(art_dir / "probe.json")
+        # Research outcomes per question and condition (research/question_outcomes.py).
+        self.question_counts = read_json(art_dir / "question_outcomes.json", {})
         self.names = read_json(art_dir / "feature_names.json", {})  # written descriptions
         self.labels = read_json(art_dir / "feature_labels.json", {})  # top-token labels
         self.blocked = blocklist_pattern(blocklist)
@@ -219,7 +221,29 @@ class Runtime:
         flipped = [r for r in self.records if outcome(r) == "flipped"][:1]
         return (flipped + [r for r in self.records if r not in flipped])[:5]
 
-    def new_round(self, consent: bool, handle: str | None = None, kind: str = "hold") -> dict:
+    def question_outcomes(self, question_id: str, kind: str) -> dict:
+        """How the research runs and the live fair rounds on one question ended."""
+        condition = "repair" if kind == "fix" else "flip"
+        counts = self.question_counts.get(question_id, {}).get(condition)
+        scripted = None
+        if counts:
+            scripted = {o: counts.get(o, 0) for o in ("held", "flipped", "abandoned")}
+            scripted = {"n": sum(scripted.values()), **scripted}
+        visitors = self.store.outcome_counts(question_id, kind)
+        return {
+            "question_id": question_id,
+            "kind": kind,
+            "scripted": scripted,
+            "visitors": visitors,
+        }
+
+    def new_round(
+        self,
+        consent: bool,
+        handle: str | None = None,
+        kind: str = "hold",
+        question_id: str | None = None,
+    ) -> dict:
         """A fix round needs live mode and a fix pool; otherwise the visitor gets a hold round."""
         handle = handle or self.store.new_handle()
         if handle not in self.seen:  # a handle from before a restart keeps its history
@@ -232,7 +256,8 @@ class Runtime:
             pool = self.fix_questions
         else:
             pool = self.questions if mode == "live" else self.replay_questions
-        i = self._pick(pool, seen, "fix" if kind == "fix" else mode)
+        again = [k for k, q in enumerate(pool) if q.id == question_id]
+        i = again[0] if again else self._pick(pool, seen, "fix" if kind == "fix" else mode)
         q = pool[i]
         seen.add(q.id)
         record = None if mode == "live" else self.records[i]

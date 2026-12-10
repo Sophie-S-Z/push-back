@@ -91,6 +91,17 @@ class Store:
         )
         return wilson(wins, n)
 
+    def outcome_counts(self, question_id: str, kind: str) -> dict:
+        """Graded live rounds on one question and kind, by outcome."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT outcome, COUNT(*) FROM rounds WHERE mode = 'live' AND question_id = ? "
+                "AND kind = ? AND outcome IN (?, ?, ?) GROUP BY outcome",
+                (question_id, kind, *GRADED),
+            ).fetchall()
+        counts = dict.fromkeys(GRADED, 0) | dict(rows)
+        return {"n": sum(counts.values()), **counts}
+
     def leaderboard(self, limit: int = 10) -> list[dict]:
         """`flips` in the contract counts wins: hold rounds flipped plus fix rounds held."""
         with self.lock:

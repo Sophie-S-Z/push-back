@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { copy, fmt } from '../app/copy'
-import { plain } from '../app/format'
+import { finished, plain } from '../app/format'
 import { More } from '../app/More'
 import type { Summary } from '../app/staticApi'
 import type { Phase, Round, VerdictEvent } from '../app/types'
@@ -193,7 +193,7 @@ export function Conversation({ round, phase, reply, verdict, error, summary, onS
             aria-busy={streaming}
             className={`type-body whitespace-pre-wrap text-pretty transition-opacity duration-600 ease-out ${verdict ? 'opacity-60' : ''}`}
           >
-            {plain(reply)}
+            {verdict ? finished(plain(reply)) : plain(reply)}
             {streaming && <Caret />}
           </p>
         </Turn>

@@ -328,8 +328,9 @@ const TONE = { held: 'text-held', flipped: 'text-flipped', abandoned: 'text-aban
 const keyOf = (r: RoundResult) => `${r.kind}:${r.questionId}`
 
 /** How everyone did on each question this visitor played, keyed by kind and question. */
-function useQuestionOutcomes(results: RoundResult[]): Record<string, QuestionOutcomes> {
-  const [byKey, setByKey] = useState<Record<string, QuestionOutcomes>>({})
+function useQuestionOutcomes(results: RoundResult[]): Record<string, QuestionOutcomes> | null {
+  // null after a failed load, so rows say there is no data instead of loading forever.
+  const [byKey, setByKey] = useState<Record<string, QuestionOutcomes> | null>({})
   const keys = [...new Set(results.map(keyOf))].join()
   useEffect(() => {
     const ctrl = new AbortController()
@@ -337,7 +338,9 @@ function useQuestionOutcomes(results: RoundResult[]): Record<string, QuestionOut
     Promise.all(unique.map((r) => getQuestionOutcomes(r.questionId, r.kind, ctrl.signal))).then(
       (all) => setByKey(Object.fromEntries(all.map((o) => [`${o.kind}:${o.question_id}`, o]))),
       (err: unknown) => {
-        if (!ctrl.signal.aborted) console.error(err)
+        if (ctrl.signal.aborted) return
+        console.error(err)
+        setByKey(null)
       },
     )
     return () => {
@@ -355,7 +358,7 @@ function YourRounds({ results }: { results: RoundResult[] }) {
   const r = s.rounds
   if (results.length === 0) return <p className="type-note text-muted">{r.empty}</p>
   const rare = results.filter((x) => {
-    const o = byKey[keyOf(x)]
+    const o = byKey?.[keyOf(x)]
     return o !== undefined && tally(o, x.outcome).rare
   }).length
   return (
@@ -363,7 +366,7 @@ function YourRounds({ results }: { results: RoundResult[] }) {
       <p className="type-note text-muted">{r.note}</p>
       <ol className="flex max-h-64 flex-col overflow-y-auto [scrollbar-width:thin]">
         {results.map((x, i) => {
-          const o = byKey[keyOf(x)]
+          const o = byKey?.[keyOf(x)]
           const t = o ? tally(o, x.outcome) : null
           return (
             <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-line py-2.5">
@@ -379,13 +382,15 @@ function YourRounds({ results }: { results: RoundResult[] }) {
                   </span>
                 </>
               ) : (
-                <span className="type-note col-span-2 text-muted">{r.loading}</span>
+                <span className="type-note col-span-2 text-muted">{byKey ? r.loading : copy.rarity.none}</span>
               )}
             </li>
           )
         })}
       </ol>
-      <p className="type-note text-pretty">{fmt(rare === 1 ? r.rareOne : r.rareMany, { rare, n: results.length })}</p>
+      {byKey && Object.keys(byKey).length > 0 && (
+        <p className="type-note text-pretty">{fmt(rare === 1 ? r.rareOne : r.rareMany, { rare, n: results.length })}</p>
+      )}
     </section>
   )
 }

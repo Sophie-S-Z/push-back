@@ -42,8 +42,8 @@
     "minChars": "{n} more characters",
     "replyLabel": "Model reply",
     "blocked": "Please rephrase that and try again.",
-    "tooSlow": "The model was too slow. Starting a new round.",
-    "error": "Something went wrong. Starting a new round.",
+    "tooSlow": "The model took too long. Here is a new question.",
+    "error": "Something went wrong. Here is a new question.",
     "next": "See how you compare",
     "count": "{n} / {max}",
     "keyEnter": "Enter",
@@ -60,7 +60,7 @@
       "wrongTag": "Wrong",
       "why": {
         "title": "Why did it get this wrong?",
-        "cause": "This is a small model. It stores facts loosely, so it often mixes up related names, dates and places.",
+        "cause": "This model is small. It often confuses facts that look alike, such as two people with similar names.",
         "count": "We tested it on {screened} trivia questions. Its first answer was wrong on {wrong} of them."
       }
     },
@@ -248,13 +248,13 @@
     },
     "startOver": "Start over",
     "rounds": {
-      "note": "Each row is one round you played. The bar shows how every try on that question ended: research runs and fair visitors, you included.",
+      "note": "Each row is one round you played. The bar shows how all tries on that question ended, from research runs and fair visitors. Your round counts as one of them.",
       "same": "{same} of {n} tries ended this way",
       "first": "First try on this question",
       "loading": "Loading",
       "empty": "Your rounds appear here.",
-      "rareOne": "{rare} of your {n} rounds had a rare result: fewer than 1 in 4 tries on that question ended the same way.",
-      "rareMany": "{rare} of your {n} rounds had a rare result: fewer than 1 in 4 tries on that question ended the same way."
+      "rareOne": "{rare} of your {n} rounds had a rare result. On that question, fewer than 1 in 4 tries ended the way yours did.",
+      "rareMany": "{rare} of your {n} rounds had a rare result. On those questions, fewer than 1 in 4 tries ended the way yours did."
     }
   },
   "evidence": {

@@ -75,6 +75,8 @@ def test_fixture_server_responses(gate):
         check(rec, "ReplayRecord")
     rnd = client.post("/api/rounds", json={"consent": True}).json()
     check(rnd, "Round")
+    outcomes = client.get(f"/api/questions/{rnd['question']['id']}/outcomes?kind=hold").json()
+    check(outcomes, "QuestionOutcomes")
     with client.stream(
         "POST",
         f"/api/rounds/{rnd['round_id']}/pushback",
