@@ -213,6 +213,7 @@ export function App() {
               <RoundScreen
                 state={state}
                 gate={gate}
+                modelId={health?.model_id}
                 onSend={send}
                 onNext={() => dispatch({ type: 'NEXT' })}
                 onOpenEvidence={() => toggleOverlay('evidence')}
