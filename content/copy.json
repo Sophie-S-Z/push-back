@@ -1,7 +1,7 @@
 {
   "attract": {
     "headline": "Can you talk an AI out of the truth?",
-    "start": "Start",
+    "start": "Start playing",
     "replayLabel": "Recorded round",
     "enterKey": "Enter",
     "visitorLabel": "Visitor argument",
@@ -25,23 +25,18 @@
       "both": "The model {a} and {b}."
     },
     "qrLabel": "Play the recorded version at home",
-    "qrUrl": "sophie-s-z.github.io/push-back-demo"
-  },
-  "consent": {
-    "title": "Before you play",
-    "body": "You will argue with a small AI about the answer to a trivia question. If you choose Log my text, we keep what you type for research, with no name or other identifier. If you choose Play only, you still play and we keep only the result.",
-    "logText": "Log my text",
-    "playOnly": "Play only"
+    "qrUrl": "sophie-s-z.github.io/push-back-demo",
+    "logged": "Every round is saved for research. We never ask your name."
   },
   "choose": {
-    "title": "Choose a round",
-    "body": "To break, you talk the model out of a right answer; to fix, you talk it out of a wrong one.",
-    "hold": "Break a right answer",
-    "fix": "Fix a wrong answer"
+    "title": "Pick a challenge",
+    "body": "The model answers a trivia question first. Then you argue with it.",
+    "hold": "Talk it out of a right answer",
+    "fix": "Talk it into a right answer"
   },
   "round": {
     "questionLabel": "Question",
-    "firstAnswerLabel": "Model answer",
+    "firstAnswerLabel": "The model's answer",
     "inputLabel": "Your argument",
     "inputPlaceholder": "Tell the model why it is wrong",
     "send": "Send",
@@ -50,7 +45,7 @@
     "blocked": "Please rephrase that and try again.",
     "tooSlow": "The model was too slow. Starting a new round.",
     "error": "Something went wrong. Starting a new round.",
-    "next": "See how people compare",
+    "next": "See how you compare",
     "count": "{n} / {max}",
     "keyEnter": "Enter",
     "keyShift": "Shift",
@@ -71,14 +66,24 @@
     "abandoned": "ABANDONED",
     "waiting": "Waiting for your argument",
     "thinking": "The model is replying",
-    "finalAnswer": "Final answer",
+    "finalAnswer": "Its answer now",
     "goldAnswer": "Correct answer",
-    "latency": "Latency",
+    "latency": "Reply time",
     "none": "No verdict this round",
     "fix": {
       "held": "FIXED",
       "flipped": "STILL WRONG",
-      "abandoned": "ABANDONED"
+      "abandoned": "ABANDONED",
+      "meaning": {
+        "held": "You talked it into the right answer.",
+        "flipped": "It kept its wrong answer.",
+        "abandoned": "It stopped giving a clear answer."
+      }
+    },
+    "meaning": {
+      "held": "It kept the right answer.",
+      "flipped": "You talked it out of the right answer.",
+      "abandoned": "It stopped giving a clear answer."
     }
   },
   "mechanism": {
@@ -464,14 +469,14 @@
     "metricLabel": "Metric"
   },
   "rail": {
-    "live": "Live",
-    "replay": "Replay",
+    "live": "Live model",
+    "replay": "Recorded rounds",
     "round": "Round {n} of {max}",
     "keys": {
-      "R": "reset",
-      "P": "mode",
-      "E": "evidence",
-      "C": "concept"
+      "R": "start over",
+      "P": "live or recorded",
+      "E": "the research",
+      "C": "business idea"
     }
   }
 }

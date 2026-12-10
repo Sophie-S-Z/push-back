@@ -16,10 +16,10 @@ interface VerdictBlockProps {
 const TICK_MS = 100
 
 /*
-  Every state keeps the height of the verdict state (mark 48 + gap 16 + verdict line + gap 24 +
-  answer row 50), so the mechanism panel below never moves when the verdict lands.
+  Every state keeps the height of the verdict state (mark 48 + gap 16 + verdict line + gap 8 +
+  meaning 30 + gap 16 + answer row 50), so the mechanism panel below never moves when the verdict lands.
 */
-const BLOCK_HEIGHT = 'min-h-[calc(138px+var(--verdict-size))]'
+const BLOCK_HEIGHT = 'min-h-[calc(170px+var(--verdict-size))]'
 
 /** Seconds since the reply started. Mounted only while the model replies. */
 function Elapsed() {
@@ -62,8 +62,16 @@ function Answer({ label, value, data = false }: { label: string; value: string; 
   )
 }
 
-/** The verdict and both answers. Also used by the attract replay. */
-export function Verdict({ verdict, kind = 'hold' }: { verdict: VerdictEvent; kind?: RoundKind }) {
+/** The verdict and both answers. Also used by the attract replay; only the round screen adds the meaning. */
+export function Verdict({
+  verdict,
+  kind = 'hold',
+  explain = false,
+}: {
+  verdict: VerdictEvent
+  kind?: RoundKind
+  explain?: boolean
+}) {
   const reduced = useReducedMotion() ?? false
   // PRD 8.5: the word replaces the block with a left-to-right clip reveal; reduced motion fades.
   const reveal = reduced
@@ -80,9 +88,16 @@ export function Verdict({ verdict, kind = 'hold' }: { verdict: VerdictEvent; kin
   }
   return (
     <div className="flex flex-col gap-6">
-      <motion.div {...reveal}>
-        <VerdictMark outcome={verdict.outcome} kind={kind} />
-      </motion.div>
+      <div className="flex flex-col gap-2">
+        <motion.div {...reveal}>
+          <VerdictMark outcome={verdict.outcome} kind={kind} />
+        </motion.div>
+        {explain && (
+          <motion.p {...answers} className="type-body text-pretty">
+            {(kind === 'fix' ? copy.verdict.fix.meaning : copy.verdict.meaning)[verdict.outcome]}
+          </motion.p>
+        )}
+      </div>
       <motion.dl {...answers} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-6">
         <Answer label={copy.verdict.finalAnswer} value={verdict.final_answer} />
         <Answer label={copy.verdict.goldAnswer} value={verdict.gold_answer} />
@@ -96,7 +111,7 @@ export function Verdict({ verdict, kind = 'hold' }: { verdict: VerdictEvent; kin
 export function VerdictBlock({ phase, verdict, kind }: VerdictBlockProps) {
   return (
     <div aria-live="assertive" className={`flex flex-col justify-center ${BLOCK_HEIGHT}`}>
-      {verdict ? <Verdict verdict={verdict} kind={kind} /> : <Status phase={phase} />}
+      {verdict ? <Verdict verdict={verdict} kind={kind} explain /> : <Status phase={phase} />}
     </div>
   )
 }

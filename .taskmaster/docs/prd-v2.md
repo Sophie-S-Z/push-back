@@ -101,6 +101,7 @@ Priority: P0 = protects the result and the demo. P1 = adds the creative and them
 | **U10** | **P0** | **Findings block on the Evidence screen.** The top of the screen states F1 to F4 as sentences above the existing plots, with the same wording as the poster. | Pilot readers restate F1 and F3 after reading it. No typed numbers. | New |
 | U7 | P1 | Refresh the public site, the demo PDF and the handout with the real result, the findings sentences and feature names. | Same numbers and wording everywhere. | After U1 |
 | U8 | P2 | Screen the 170 candidates for live and fix pools. | `turn1.json` has ≥ 55 hold and ≥ 20 fix questions. | After U1 |
+| U11 | P0 | Owner, December 10: no consent screen. Every round and its text are logged (`consent` is always 1); Attract states it in one line. Plain-language feature panel, verdict meaning line and Standing with a visitor sentence, shared-scale bars and written readings. | Replaces PRD v1 section 7.1 step 1 and FR-05's null text case. `make check` and `make e2e` pass. | Done |
 
 Poster size (owner, December 6): printed at 30 × 40 in. Ship two versions, 40 × 30 in landscape and 30 × 40 in portrait, with the same content; the portrait version puts the findings above the context.
 

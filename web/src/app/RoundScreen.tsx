@@ -32,10 +32,10 @@ export function RoundScreen({ state, gate, onSend, onNext, onOpenEvidence }: Rou
         />
       </section>
       <section className="grid min-h-0 grid-rows-[auto_1fr] bg-surface">
-        <div className="border-b border-line p-12">
+        <div className="border-b border-line px-12 py-8">
           <VerdictBlock phase={phase} verdict={verdict} kind={kind} />
         </div>
-        <div className="min-h-0 overflow-y-auto px-12 pt-12 pb-4 [scrollbar-width:none]">
+        <div className="min-h-0 overflow-y-auto px-12 pt-8 pb-4 [scrollbar-width:none]">
           <MechanismPanel
             gate={gate}
             phase={phase}

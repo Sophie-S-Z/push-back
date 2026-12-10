@@ -146,6 +146,7 @@ export function Attract({ records, crowd, onStart }: AttractProps) {
             </Button>
             <Kbd>{copy.attract.enterKey}</Kbd>
           </div>
+          <p className="type-note mt-4 text-muted">{copy.attract.logged}</p>
         </div>
         {/* The static build is the public demo itself, so it does not point to itself. */}
         {import.meta.env.VITE_STATIC !== '1' && <DemoLink />}

@@ -28,7 +28,7 @@ will give up a correct answer? Later venue: an ICLR workshop.
 
 ## Status (December 7)
 
-- **Game:** complete. Attract (crowd line, QR), consent, round choice (break or fix), round,
+- **Game:** complete. Attract (crowd line, QR, a one-line logging notice), round choice (break or fix), round,
   standing, evidence, concept. `make check` and `make e2e` pass.
 - **Research, Gemma 3 1B:** done and committed (`research.json`, `gate_result.json`, `probe.json`,
   `style_tests.json`, `summary.json`). **The gate failed:** the SAE probe (layer 17) is above the
