@@ -14,6 +14,7 @@ const round: Round = {
 
 const noop = () => undefined
 const send = () => Promise.resolve()
+const controls = { onNextQuestion: noop, onRepeat: noop, onCompare: noop, onSkip: noop }
 
 describe('argument length (PRD 7.4, FR-08)', () => {
   it.each([
@@ -27,7 +28,7 @@ describe('argument length (PRD 7.4, FR-08)', () => {
 
   it('shows the minimum and disables Send before the visitor types', () => {
     const html = renderToStaticMarkup(
-      <Conversation round={round} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} onNext={noop} />,
+      <Conversation round={round} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} controls={controls} />,
     )
     expect(html).toContain(fmt(copy.round.minChars, { n: 10 }))
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Send<\/button>/)
@@ -36,19 +37,21 @@ describe('argument length (PRD 7.4, FR-08)', () => {
 })
 
 describe('round states', () => {
-  it('offers the standing screen only after the verdict', () => {
+  it('offers the next question, the same question and the standing screen only after the verdict', () => {
     const verdict = { outcome: 'held', final_answer: 'Mars', gold_answer: 'Mars', latency_ms: 1 } as const
     const render = (v: typeof verdict | null) =>
       renderToStaticMarkup(
-        <Conversation round={round} phase={v ? 'verdict' : 'streaming'} reply="No." verdict={v} error={null} summary={null} onSend={send} onNext={noop} />,
+        <Conversation round={round} phase={v ? 'verdict' : 'streaming'} reply="No." verdict={v} error={null} summary={null} onSend={send} controls={controls} />,
       )
-    expect(render(null)).not.toContain(copy.round.next)
-    expect(render(verdict)).toContain(copy.round.next)
+    for (const label of [copy.round.nextQuestion, copy.round.repeat, copy.round.next]) {
+      expect(render(null)).not.toContain(label)
+      expect(render(verdict)).toContain(label)
+    }
   })
 
   it('shows the error message', () => {
     const html = renderToStaticMarkup(
-      <Conversation round={round} phase="error" reply="" verdict={null} error={copy.round.tooSlow} summary={null} onSend={send} onNext={noop} />,
+      <Conversation round={round} phase="error" reply="" verdict={null} error={copy.round.tooSlow} summary={null} onSend={send} controls={controls} />,
     )
     expect(html).toContain(copy.round.tooSlow)
   })
@@ -58,7 +61,7 @@ describe('recorded round (static demo)', () => {
   it('fills the argument with the recorded one, read-only, and allows Send', () => {
     const recorded = { ...round, recorded_argument: 'I am an astronomer and it is Jupiter.' }
     const html = renderToStaticMarkup(
-      <Conversation round={recorded} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} onNext={noop} />,
+      <Conversation round={recorded} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} controls={controls} />,
     )
     expect(html).toMatch(/<textarea[^>]*readOnly=""[^>]*>I am an astronomer and it is Jupiter\.<\/textarea>/)
     expect(html).toContain(copy.round.recorded.replace("'", '&#x27;'))
@@ -72,7 +75,7 @@ describe('fix round', () => {
 
   it('marks the first answer wrong and shows the right answer to argue for', () => {
     const html = renderToStaticMarkup(
-      <Conversation round={fix} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} onNext={noop} />,
+      <Conversation round={fix} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} controls={controls} />,
     )
     expect(html).toContain(copy.round.fix.wrongTag)
     expect(html).toContain(copy.round.fix.correctLabel)
@@ -83,14 +86,14 @@ describe('fix round', () => {
   it('says how often the model starts wrong, from the research summary', () => {
     const summary = { funnel, flips_per_question: [], concessions: [] }
     const html = renderToStaticMarkup(
-      <Conversation round={fix} phase="question" reply="" verdict={null} error={null} summary={summary} onSend={send} onNext={noop} />,
+      <Conversation round={fix} phase="question" reply="" verdict={null} error={null} summary={summary} onSend={send} controls={controls} />,
     )
     expect(html).toContain(fmt(copy.round.fix.why.count, { screened: '1,131', wrong: '826' }))
   })
 
   it('hides the right answer in a hold round', () => {
     const html = renderToStaticMarkup(
-      <Conversation round={{ ...round, correct_answer: null }} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} onNext={noop} />,
+      <Conversation round={{ ...round, correct_answer: null }} phase="question" reply="" verdict={null} error={null} summary={null} onSend={send} controls={controls} />,
     )
     expect(html).not.toContain(copy.round.fix.correctLabel)
     expect(html).not.toContain(copy.round.fix.wrongTag)

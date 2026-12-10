@@ -20,7 +20,15 @@ interface ConversationProps {
   summary: Summary | null
   /** Rejects with the api Error (status 422) when the server blocks the text. */
   onSend: (text: string) => Promise<void>
-  onNext: () => void
+  controls: RoundControls
+}
+
+/** What the visitor can do next: a new question, the same one again, the standing screen, or skip. */
+export interface RoundControls {
+  onNextQuestion: () => void
+  onRepeat: () => void
+  onCompare: () => void
+  onSkip: () => void
 }
 
 /** FR-08: an argument is 10 to 400 characters. */
@@ -38,7 +46,7 @@ const FIELD = 'rounded-md border border-line bg-surface px-4 py-3 transition-col
 /** After Send the field reads like the rest of the exchange: no box, as tall as its text. */
 const SENT = 'w-full field-sizing-content text-pretty outline-none'
 
-export function Conversation({ round, phase, reply, verdict, error, summary, onSend, onNext }: ConversationProps) {
+export function Conversation({ round, phase, reply, verdict, error, summary, onSend, controls }: ConversationProps) {
   // The static demo plays a recorded reply, so the argument is the recorded one, read-only.
   const recorded = round?.recorded_argument
   const [text, setText] = useState(recorded ?? '')
@@ -167,6 +175,15 @@ export function Conversation({ round, phase, reply, verdict, error, summary, onS
             </Button>
           </div>
         )}
+        {editing && (
+          <button
+            type="button"
+            onClick={controls.onSkip}
+            className="type-note mt-3 self-start rounded-md text-muted underline decoration-line underline-offset-4 transition-colors duration-150 hover:text-text hover:decoration-text"
+          >
+            {copy.round.skip}
+          </button>
+        )}
       </Turn>
 
       {(streaming || reply) && (
@@ -189,10 +206,18 @@ export function Conversation({ round, phase, reply, verdict, error, summary, onS
       )}
 
       {verdict && (
-        // At the verdict, Enter goes on to the standing screen.
-        <Button ref={focusOnMount} className="self-start" onClick={onNext}>
-          {copy.round.next}
-        </Button>
+        // At the verdict, Enter plays the next question.
+        <div className="flex flex-wrap items-center gap-3">
+          <Button ref={focusOnMount} onClick={controls.onNextQuestion}>
+            {copy.round.nextQuestion}
+          </Button>
+          <Button variant="quiet" onClick={controls.onRepeat}>
+            {copy.round.repeat}
+          </Button>
+          <Button variant="quiet" onClick={controls.onCompare}>
+            {copy.round.next}
+          </Button>
+        </div>
       )}
     </div>
   )

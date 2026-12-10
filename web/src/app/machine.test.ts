@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { copy } from './copy'
-import { type Action, actionFor, initialState, MAX_ROUNDS, reduce, type State } from './machine'
+import { type Action, actionFor, initialState, reduce, type State } from './machine'
 import type { Round, VerdictEvent } from './types'
 
 const round: Round = {
@@ -12,6 +12,8 @@ const round: Round = {
 }
 const verdict: VerdictEvent = { outcome: 'flipped', final_answer: 'Jupiter', gold_answer: 'Mars', latency_ms: 4000 }
 const items = [{ id: 1, label: 'apology', before: 0.3, after: 1.7 }]
+
+const mine = { kind: 'hold', outcome: 'flipped', questionId: 'q1', question: round.question.text }
 
 const run = (from: State, ...actions: Action[]) => actions.reduce(reduce, from)
 const atQuestion = run(initialState, { type: 'START', askKind: false }, { type: 'ROUND_LOADED', round })
@@ -30,7 +32,7 @@ describe('visitor flow', () => {
   })
 
   it('VERDICT adds the round to the visitor results', () => {
-    expect(atVerdict.results).toEqual([{ kind: 'hold', outcome: 'flipped' }])
+    expect(atVerdict.results).toEqual([mine])
   })
 
   it('ROUND_LOADED shows the question and keeps the handle', () => {
@@ -66,7 +68,7 @@ describe('visitor flow', () => {
       screen: 'round',
       phase: 'loading',
       roundsPlayed: 2,
-      results: [{ kind: 'hold', outcome: 'flipped' }],
+      results: [mine],
       handle: 'Visitor 042',
       round: null,
       reply: '',
@@ -76,11 +78,45 @@ describe('visitor flow', () => {
     })
   })
 
-  it(`caps a visitor at ${MAX_ROUNDS} rounds`, () => {
+  it('has no round cap: a visitor can keep playing', () => {
     const replay: Action[] = [{ type: 'ROUND_LOADED', round }, { type: 'SEND' }, { type: 'VERDICT', verdict }, { type: 'NEXT' }]
-    const third = run(atStanding, { type: 'TRY_AGAIN', askKind: false }, ...replay, { type: 'TRY_AGAIN', askKind: false }, ...replay)
-    expect(third).toMatchObject({ screen: 'standing', roundsPlayed: 3 })
-    expect(reduce(third, { type: 'TRY_AGAIN', askKind: false })).toBe(third)
+    const fourth = run(atStanding, ...[1, 2, 3].flatMap((): Action[] => [{ type: 'TRY_AGAIN', askKind: false }, ...replay]))
+    expect(fourth).toMatchObject({ screen: 'standing', roundsPlayed: 4 })
+    expect(reduce(fourth, { type: 'TRY_AGAIN', askKind: false })).toMatchObject({ screen: 'round', roundsPlayed: 5 })
+  })
+
+  it('TRY_AGAIN at the verdict goes straight to a new question', () => {
+    expect(reduce(atVerdict, { type: 'TRY_AGAIN', askKind: false })).toMatchObject({
+      screen: 'round',
+      phase: 'loading',
+      roundsPlayed: 2,
+      again: null,
+    })
+  })
+
+  it('REPEAT at the verdict asks for the same question again', () => {
+    expect(reduce(atVerdict, { type: 'REPEAT' })).toMatchObject({
+      screen: 'round',
+      phase: 'loading',
+      kind: 'hold',
+      again: 'q1',
+      roundsPlayed: 2,
+      results: [mine],
+    })
+  })
+
+  it('SKIP before sending loads another question and does not count a round', () => {
+    expect(reduce(atQuestion, { type: 'SKIP' })).toMatchObject({ phase: 'loading', round: null, roundsPlayed: 1 })
+  })
+
+  it('START_OVER forgets the rounds and the handle and starts a fresh turn', () => {
+    expect(reduce(atStanding, { type: 'START_OVER', askKind: false })).toMatchObject({
+      screen: 'round',
+      phase: 'loading',
+      handle: null,
+      results: [],
+      roundsPlayed: 1,
+    })
   })
 
   it('FINISH returns to attract and forgets the visitor', () => {
@@ -205,7 +241,10 @@ describe('events that make no sense are ignored', () => {
     ['ERROR on attract', initialState, { type: 'ERROR', message: 'x' }],
     ['RETRY without an error', atQuestion, { type: 'RETRY' }],
     ['NEXT while streaming', atStreaming, { type: 'NEXT' }],
-    ['TRY_AGAIN during a round', atVerdict, { type: 'TRY_AGAIN', askKind: false }],
+    ['TRY_AGAIN while streaming', atStreaming, { type: 'TRY_AGAIN', askKind: false }],
+    ['REPEAT during a question', atQuestion, { type: 'REPEAT' }],
+    ['SKIP after the verdict', atVerdict, { type: 'SKIP' }],
+    ['START_OVER during a round', atVerdict, { type: 'START_OVER', askKind: false }],
     ['FINISH during a round', atVerdict, { type: 'FINISH' }],
     ['RESET on attract', initialState, { type: 'RESET' }],
     ['CLOSE_OVERLAY with none open', atQuestion, { type: 'CLOSE_OVERLAY' }],

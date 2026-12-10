@@ -20,6 +20,8 @@ export interface RoundRequest {
   kind?: RoundKind
   /** Keep the visitor's handle on "Try again". Null for a new visitor. */
   handle?: string | null
+  /** Serve this question again ("Try this question again"). */
+  question_id?: string | null
 }
 
 export interface Question {
@@ -37,6 +39,20 @@ export interface Round {
   correct_answer?: string | null
   /** Frontend only, not in the contract: the static demo's recorded argument for this round. */
   recorded_argument?: string
+}
+
+export interface OutcomeCounts {
+  n: number
+  held: number
+  flipped: number
+  abandoned: number
+}
+
+export interface QuestionOutcomes {
+  question_id: string
+  kind: RoundKind
+  scripted: OutcomeCounts | null
+  visitors: OutcomeCounts
 }
 
 export interface Rate {

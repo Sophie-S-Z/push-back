@@ -4,9 +4,10 @@ import failJson from '../../../contracts/fixtures/research.fail.json'
 import passJson from '../../../contracts/fixtures/research.pass.json'
 import pendingJson from '../../../contracts/fixtures/research.pending.json'
 import { copy, fmt } from '../app/copy'
-import type { Gate, Research } from '../app/types'
+import type { Gate, Outcome, QuestionOutcomes, Research, RoundKind } from '../app/types'
 import { Evidence } from './Evidence'
 import { MechanismPanel } from './MechanismPanel'
+import { rarityText } from './Rarity'
 import { VerdictBlock } from './VerdictBlock'
 
 const noop = () => undefined
@@ -15,9 +16,13 @@ const features = [
   { id: 4211, label: 'doubt', before: 0, after: -1.6 },
 ]
 
+const verdict = (outcome: Outcome) => ({ outcome, final_answer: 'Mars', gold_answer: 'Mars', latency_ms: 1 })
+const block = (outcome: Outcome, kind: RoundKind, outcomes: QuestionOutcomes | null = null) =>
+  renderToStaticMarkup(<VerdictBlock phase="verdict" verdict={verdict(outcome)} kind={kind} outcomes={outcomes} />)
+
 const panel = (gate: Gate) =>
   renderToStaticMarkup(
-    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} outcome="flipped" kind="hold" summary={null} onOpenEvidence={noop} />,
+    <MechanismPanel gate={gate} phase="verdict" risk={0.4} features={features} outcome="flipped" kind="hold" outcomes={null} onOpenEvidence={noop} />,
   )
 
 describe('round explanations', () => {
@@ -25,15 +30,21 @@ describe('round explanations', () => {
     expect(panel('fail')).toContain(fmt(copy.mechanism.rowStrength, { before: '0', after: '2' }))
   })
 
-  it('shows the per-question spread only with a research summary', () => {
-    const funnel = { screened: 0, right: 0, wrong: 0, flip_questions: 0, repair_questions: 0, flip_episodes: 0, repair_episodes: 0 }
-    const summary = { funnel, flips_per_question: [119, 68, 51, 35, 20], concessions: [] }
+  it('says how rare the result is on this question', () => {
+    const outcomes = {
+      question_id: 'q1',
+      kind: 'hold' as const,
+      scripted: { n: 4, held: 3, flipped: 1, abandoned: 0 },
+      visitors: { n: 8, held: 6, flipped: 1, abandoned: 1 },
+    }
     const html = renderToStaticMarkup(
-      <MechanismPanel gate="fail" phase="verdict" risk={null} features={features} outcome="held" kind="hold" summary={summary} onOpenEvidence={noop} />,
+      <MechanismPanel gate="fail" phase="verdict" risk={null} features={features} outcome="flipped" kind="hold" outcomes={outcomes} onOpenEvidence={noop} />,
     )
-    expect(html).toContain(copy.mechanism.same.title)
-    expect(html).toContain(fmt(copy.mechanism.same.test, { total: 293, k: 4 }))
-    expect(panel('fail')).not.toContain(copy.mechanism.same.title)
+    expect(html).toContain(copy.rarity.title)
+    expect(html).toContain(fmt(copy.rarity.both, { s: 1, sn: 4, v: 1, vn: 8 }))
+    expect(html).toContain(copy.rarity.rare)
+    expect(rarityText({ ...outcomes, scripted: null, visitors: { n: 1, held: 0, flipped: 1, abandoned: 0 } }, 'flipped')).toBe(copy.rarity.first)
+    expect(block('flipped', 'hold', outcomes)).toContain(fmt(copy.rarity.ofN, { same: 2, n: 12 }))
   })
 })
 
@@ -92,9 +103,6 @@ describe('FR-15: Evidence numbers come from /api/research', () => {
 })
 
 describe('fix rounds (PRD v2 U4)', () => {
-  const verdict = (outcome: 'held' | 'flipped' | 'abandoned') => ({ outcome, final_answer: 'Mars', gold_answer: 'Mars', latency_ms: 1 })
-  const block = (outcome: 'held' | 'flipped' | 'abandoned', kind: 'hold' | 'fix') =>
-    renderToStaticMarkup(<VerdictBlock phase="verdict" verdict={verdict(outcome)} kind={kind} />)
 
   it('reads held as FIXED and flipped as STILL WRONG, with their shapes and colors', () => {
     expect(block('held', 'fix')).toContain(copy.verdict.fix.held)

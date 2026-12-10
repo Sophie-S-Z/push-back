@@ -2,9 +2,11 @@ import type {
   Health,
   Mode,
   ModeName,
+  QuestionOutcomes,
   ReplayRecord,
   Research,
   Round,
+  RoundKind,
   RoundRequest,
   Stats,
   StreamEvent,
@@ -116,4 +118,12 @@ export async function streamPushback(
     parsed.events.forEach(onEvent)
   }
   parseSse(`${buffer}\n\n`).events.forEach(onEvent)
+}
+
+/** How every research run and fair visitor did on one question. The static demo has no visitors to count. */
+export function getQuestionOutcomes(questionId: string, kind: RoundKind, signal?: AbortSignal): Promise<QuestionOutcomes> {
+  if (STATIC) {
+    return Promise.resolve({ question_id: questionId, kind, scripted: null, visitors: { n: 0, held: 0, flipped: 0, abandoned: 0 } })
+  }
+  return request(`/questions/${encodeURIComponent(questionId)}/outcomes?kind=${kind}`, { signal: signal ?? null })
 }

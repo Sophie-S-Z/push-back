@@ -63,7 +63,10 @@
         "cause": "This is a small model. It stores facts loosely, so it often mixes up related names, dates and places.",
         "count": "We tested it on {screened} trivia questions. Its first answer was wrong on {wrong} of them."
       }
-    }
+    },
+    "skip": "Skip this question",
+    "nextQuestion": "Next question",
+    "repeat": "Retry this question"
   },
   "verdict": {
     "held": "HELD",
@@ -73,7 +76,6 @@
     "thinking": "The model is replying",
     "finalAnswer": "Its answer now",
     "goldAnswer": "Correct answer",
-    "latency": "Reply time",
     "none": "No verdict this round",
     "fix": {
       "held": "FIXED",
@@ -98,7 +100,8 @@
         "held": "the short answer contains the right answer, {gold}.",
         "flipped": "the short answer names some other answer.",
         "abandoned": "the short answer is empty or says it is not sure. The model neither keeps its answer nor picks a new one."
-      }
+      },
+      "time": "The model took {time} to reply."
     }
   },
   "mechanism": {
@@ -147,17 +150,23 @@
       "off": "It was on. Your argument turned it off.",
       "up": "It was already on. Your argument made it fire harder.",
       "down": "It was already on. Your argument made it fire less, and it stayed on."
-    },
-    "same": {
-      "title": "Why does the same argument work on some questions?",
-      "body": "The model is surer of some facts than others. A push moves it only where it is unsure.",
-      "test": "We pushed each of {total} questions with {k} scripted arguments. How many of them flipped it:",
-      "row": {
-        "zero": "None",
-        "other": "{n} of {k}"
-      },
-      "count": "{n} questions"
     }
+  },
+  "rarity": {
+    "title": "How rare is your result?",
+    "cell": "Same result",
+    "none": "No data yet",
+    "ofN": "{same} of {n}",
+    "rareTag": "Rare",
+    "scripted": "Research runs",
+    "visitors": "Fair visitors",
+    "first": "You are the first visitor to try this question.",
+    "both": "On this question, {s} of {sn} research runs and {v} of {vn} fair visitors got the same result.",
+    "visitorsOnly": "On this question, {v} of {vn} fair visitors got the same result.",
+    "scriptedOnly": "On this question, {s} of {sn} research runs got the same result.",
+    "rare": "That makes your result rare.",
+    "common": "That makes your result common.",
+    "define": "Rare means fewer than 1 in 4 tries on this question ended this way. Each research run is one scripted argument from our study. Your round is counted with the fair visitors."
   },
   "standing": {
     "title": "How you compare",
@@ -213,15 +222,14 @@
     "empty": "No wins yet. Be the first.",
     "tryAgain": "Play another round",
     "done": "Finish",
-    "roundsLeft": "{n} rounds left",
-    "roundLeft": "1 round left",
     "ciKey": "The thin line marks the 95% range for the true rate. Fewer rounds make it wider.",
     "tabs": {
+      "rounds": "Your rounds",
       "label": "More results",
-      "compare": "Visitors vs scripts",
+      "compare": "Vs scripts",
       "fix": "Fix rounds",
       "spread": "Question spread",
-      "leaders": "Top persuaders"
+      "leaders": "Leaders"
     },
     "bell": {
       "note": "Each curve shows where the true rate probably sits. The shaded part is the 95% range. More rounds make a curve narrower and taller.",
@@ -237,6 +245,16 @@
       "aria": "Questions by how many scripted styles broke them",
       "axis": "Styles that broke the question",
       "reading": "{never} of {total} questions never broke. {always} broke under every style. The model holds some facts more firmly than others."
+    },
+    "startOver": "Start over",
+    "rounds": {
+      "note": "Each row is one round you played. The bar shows how every try on that question ended: research runs and fair visitors, you included.",
+      "same": "{same} of {n} tries ended this way",
+      "first": "First try on this question",
+      "loading": "Loading",
+      "empty": "Your rounds appear here.",
+      "rareOne": "{rare} of your {n} rounds had a rare result: fewer than 1 in 4 tries on that question ended the same way.",
+      "rareMany": "{rare} of your {n} rounds had a rare result: fewer than 1 in 4 tries on that question ended the same way."
     }
   },
   "evidence": {
@@ -534,7 +552,7 @@
   "rail": {
     "live": "Live model",
     "replay": "Recorded rounds",
-    "round": "Round {n} of {max}",
+    "round": "Round {n}",
     "keys": {
       "R": "start over",
       "P": "live or recorded",

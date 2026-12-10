@@ -1,13 +1,16 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
+import { getQuestionOutcomes } from '../app/api'
 import { copy, fmt } from '../app/copy'
 import { percent, scale } from '../app/format'
-import { MAX_ROUNDS, type RoundResult } from '../app/machine'
+import type { RoundResult } from '../app/machine'
 import type { Summary } from '../app/staticApi'
 import { summaryFor } from '../app/summary'
-import type { LeaderboardRow, Rate, RoundKind, Stats, StyleRate } from '../app/types'
+import type { LeaderboardRow, QuestionOutcomes, Rate, RoundKind, Stats, StyleRate } from '../app/types'
+import { Stack, tally } from '../instrument/Rarity'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
 import { Axis, type Domain } from '../ui/Interval'
+import { verdictWord } from '../ui/VerdictMark'
 import { Bell, sdOf } from './Bell'
 
 interface StandingProps {
@@ -17,8 +20,8 @@ interface StandingProps {
   modelId?: string | undefined
   /** This visitor's finished rounds. */
   results: RoundResult[]
-  roundsPlayed: number
   onTryAgain: () => void
+  onStartOver: () => void
   onDone: () => void
 }
 
@@ -52,7 +55,7 @@ function Summary({ results, stats }: { results: RoundResult[]; stats: Stats }) {
     return [
       {
         kind,
-        you: n === 1 ? (wins ? you.won : you.lost) : fmt(you.some, { wins, n }),
+        you: wins === 0 ? you.lost : n === 1 ? you.won : fmt(you.some, { wins, n }),
         crowd: known(crowd) ? fmt(s.crowd[kind], { rate: percent(crowd.rate) }) : s.crowd.first,
       },
     ]
@@ -321,7 +324,73 @@ function Spread({ counts }: { counts: number[] }) {
   )
 }
 
-type Tab = 'compare' | 'fix' | 'spread' | 'leaders'
+const TONE = { held: 'text-held', flipped: 'text-flipped', abandoned: 'text-abandoned' } as const
+const keyOf = (r: RoundResult) => `${r.kind}:${r.questionId}`
+
+/** How everyone did on each question this visitor played, keyed by kind and question. */
+function useQuestionOutcomes(results: RoundResult[]): Record<string, QuestionOutcomes> {
+  const [byKey, setByKey] = useState<Record<string, QuestionOutcomes>>({})
+  const keys = [...new Set(results.map(keyOf))].join()
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const unique = [...new Map(results.map((r) => [keyOf(r), r])).values()]
+    Promise.all(unique.map((r) => getQuestionOutcomes(r.questionId, r.kind, ctrl.signal))).then(
+      (all) => setByKey(Object.fromEntries(all.map((o) => [`${o.kind}:${o.question_id}`, o]))),
+      (err: unknown) => {
+        if (!ctrl.signal.aborted) console.error(err)
+      },
+    )
+    return () => {
+      ctrl.abort()
+    }
+    // `keys` names the questions; the results array is new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keys])
+  return byKey
+}
+
+/** One row per round: the question, the visitor's result, and how every try on that question ended. */
+function YourRounds({ results }: { results: RoundResult[] }) {
+  const byKey = useQuestionOutcomes(results)
+  const r = s.rounds
+  if (results.length === 0) return <p className="type-note text-muted">{r.empty}</p>
+  const rare = results.filter((x) => {
+    const o = byKey[keyOf(x)]
+    return o !== undefined && tally(o, x.outcome).rare
+  }).length
+  return (
+    <section className="flex flex-col gap-3">
+      <p className="type-note text-muted">{r.note}</p>
+      <ol className="flex max-h-64 flex-col overflow-y-auto [scrollbar-width:thin]">
+        {results.map((x, i) => {
+          const o = byKey[keyOf(x)]
+          const t = o ? tally(o, x.outcome) : null
+          return (
+            <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-line py-2.5">
+              <span className="type-note truncate" title={x.question}>
+                {x.question}
+              </span>
+              <span className={`type-label text-right ${TONE[x.outcome]}`}>{verdictWord(x.outcome, x.kind)}</span>
+              {o && t ? (
+                <>
+                  <Stack counts={{ n: t.n, held: (o.scripted?.held ?? 0) + o.visitors.held, flipped: (o.scripted?.flipped ?? 0) + o.visitors.flipped, abandoned: (o.scripted?.abandoned ?? 0) + o.visitors.abandoned }} mine={x.outcome} index={i} />
+                  <span className="type-data text-right whitespace-nowrap text-muted">
+                    {t.n > 1 ? fmt(r.same, { same: t.same, n: t.n }) : r.first}
+                  </span>
+                </>
+              ) : (
+                <span className="type-note col-span-2 text-muted">{r.loading}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      <p className="type-note text-pretty">{fmt(rare === 1 ? r.rareOne : r.rareMany, { rare, n: results.length })}</p>
+    </section>
+  )
+}
+
+type Tab = 'rounds' | 'compare' | 'fix' | 'spread' | 'leaders'
 
 /** The second column: one view at a time, so the screen stays calm. Inactive panels stay in the page, hidden. */
 function Views({ stats, results, handle, summary }: {
@@ -330,9 +399,10 @@ function Views({ stats, results, handle, summary }: {
   handle: string | null
   summary: Summary | null
 }) {
-  const [tab, setTab] = useState<Tab>('compare')
+  const [tab, setTab] = useState<Tab>('rounds')
   const counts = summary?.flips_per_question ?? []
   const views: { id: Tab; name: string; body: ReactNode }[] = [
+    { id: 'rounds', name: s.tabs.rounds, body: <YourRounds results={results} /> },
     { id: 'compare', name: s.tabs.compare, body: <Compare stats={stats} /> },
     { id: 'fix', name: s.tabs.fix, body: <Fixed stats={stats} results={results} /> },
     ...(counts.length > 1 ? [{ id: 'spread' as const, name: s.tabs.spread, body: <Spread counts={counts} /> }] : []),
@@ -350,7 +420,7 @@ function Views({ stats, results, handle, summary }: {
             aria-selected={tab === v.id}
             aria-controls={`panel-${v.id}`}
             onClick={() => setTab(v.id)}
-            className={`type-note -mb-px border-b-2 px-3 pb-2 transition-colors duration-150 ${
+            className={`type-note -mb-px border-b-2 px-3 pb-2 whitespace-nowrap transition-colors duration-150 ${
               tab === v.id ? 'border-text font-medium text-text' : 'border-transparent text-muted hover:text-text'
             }`}
           >
@@ -367,8 +437,7 @@ function Views({ stats, results, handle, summary }: {
   )
 }
 
-export function Standing({ stats, handle, modelId, results, roundsPlayed, onTryAgain, onDone }: StandingProps) {
-  const left = Math.max(0, MAX_ROUNDS - roundsPlayed)
+export function Standing({ stats, handle, modelId, results, onTryAgain, onStartOver, onDone }: StandingProps) {
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-7 px-12 pt-8 pb-6">
       {/* Header and charts stay together, centered when the screen is taller than they are. */}
@@ -387,17 +456,15 @@ export function Standing({ stats, handle, modelId, results, roundsPlayed, onTryA
         )}
       </div>
       <div className="flex items-center gap-4 border-t border-line pt-6">
-        {left > 0 && (
-          <Button ref={focusOnMount} onClick={onTryAgain}>
-            {s.tryAgain}
-          </Button>
-        )}
-        <Button ref={left > 0 ? undefined : focusOnMount} variant="quiet" onClick={onDone}>
+        <Button ref={focusOnMount} onClick={onTryAgain}>
+          {s.tryAgain}
+        </Button>
+        <Button variant="quiet" onClick={onStartOver}>
+          {s.startOver}
+        </Button>
+        <Button variant="quiet" className="ml-auto" onClick={onDone}>
           {s.done}
         </Button>
-        {left > 0 && (
-          <span className="type-note ml-auto text-muted">{left === 1 ? s.roundLeft : fmt(s.roundsLeft, { n: left })}</span>
-        )}
       </div>
     </div>
   )

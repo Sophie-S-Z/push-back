@@ -2,16 +2,19 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import { Chevron } from '../app/More'
-import type { Outcome, Phase, RoundKind, VerdictEvent } from '../app/types'
+import type { Outcome, Phase, QuestionOutcomes, RoundKind, VerdictEvent } from '../app/types'
 import { Label } from '../ui/Label'
 import { VerdictMark, verdictWord } from '../ui/VerdictMark'
 import { seconds } from '../app/format'
 import { EASE_OUT, ENTER_S, REDUCED, VERDICT_REVEAL_S } from '../app/motion'
+import { RarityCell } from './Rarity'
 
 interface VerdictBlockProps {
   phase: Phase
   verdict: VerdictEvent | null
   kind: RoundKind
+  /** How everyone did on this question; null until loaded. */
+  outcomes: QuestionOutcomes | null
 }
 
 const TICK_MS = 100
@@ -50,13 +53,13 @@ function Status({ phase }: { phase: Phase }) {
   )
 }
 
-function Answer({ label, value, data = false }: { label: string; value: string; data?: boolean }) {
+function Answer({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="flex">
         <Label>{label}</Label>
       </dt>
-      <dd className={`truncate ${data ? 'type-data py-[5px] text-muted' : 'type-body'}`} title={value}>
+      <dd className="type-body truncate" title={value}>
         {value}
       </dd>
     </div>
@@ -81,6 +84,7 @@ function HowWeDecided({ verdict, kind }: { verdict: VerdictEvent; kind: RoundKin
       <div className="type-note mt-3 flex flex-col gap-2 text-pretty">
         <p className="text-muted">{how.asked}</p>
         <p>{fmt(how.said, { answer: verdict.final_answer })}</p>
+        <p className="text-muted">{fmt(how.time, { time: seconds(verdict.latency_ms) })}</p>
         <ul className="flex flex-col gap-1">
           {OUTCOMES.map((o) => (
             <li key={o} aria-current={o === verdict.outcome || undefined} className={o === verdict.outcome ? 'text-text' : 'text-muted'}>
@@ -98,10 +102,12 @@ export function Verdict({
   verdict,
   kind = 'hold',
   explain = false,
+  outcomes = null,
 }: {
   verdict: VerdictEvent
   kind?: RoundKind
   explain?: boolean
+  outcomes?: QuestionOutcomes | null
 }) {
   const reduced = useReducedMotion() ?? false
   // PRD 8.5: the word replaces the block with a left-to-right clip reveal; reduced motion fades.
@@ -129,20 +135,20 @@ export function Verdict({
           </motion.div>
         )}
       </div>
-      <motion.dl {...answers} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-6">
+      <motion.dl {...answers} className={`grid gap-6 ${explain ? 'grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]' : 'grid-cols-2'}`}>
         <Answer label={copy.verdict.finalAnswer} value={verdict.final_answer} />
         <Answer label={copy.verdict.goldAnswer} value={verdict.gold_answer} />
-        <Answer label={copy.verdict.latency} value={seconds(verdict.latency_ms)} data />
+        {explain && <RarityCell outcomes={outcomes} outcome={verdict.outcome} />}
       </motion.dl>
     </div>
   )
 }
 
 /** Top of the instrument: waiting, model replying, then the verdict with both answers (PRD 7.1 step 5). */
-export function VerdictBlock({ phase, verdict, kind }: VerdictBlockProps) {
+export function VerdictBlock({ phase, verdict, kind, outcomes }: VerdictBlockProps) {
   return (
     <div aria-live="assertive" className={`flex flex-col justify-center ${BLOCK_HEIGHT}`}>
-      {verdict ? <Verdict verdict={verdict} kind={kind} explain /> : <Status phase={phase} />}
+      {verdict ? <Verdict verdict={verdict} kind={kind} explain outcomes={outcomes} /> : <Status phase={phase} />}
     </div>
   )
 }

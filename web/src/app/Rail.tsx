@@ -1,6 +1,5 @@
 import { Kbd } from '../ui/Kbd'
 import { copy, fmt } from './copy'
-import { MAX_ROUNDS } from './machine'
 import type { Health } from './types'
 
 const HINTS = Object.entries(copy.rail.keys).map(([key, action]) => ({ key, action }))
@@ -23,7 +22,7 @@ export function Rail({ health, round, inert }: RailProps) {
         </span>
       )}
       {health && <span className="normal-case">{health.model_id}</span>}
-      {round !== null && <span>{fmt(copy.rail.round, { n: round, max: MAX_ROUNDS })}</span>}
+      {round !== null && <span>{fmt(copy.rail.round, { n: round })}</span>}
       <span className="ml-auto flex items-center gap-4">
         {HINTS.map(({ key, action }) => (
           <span key={key} className="flex items-center gap-2">
