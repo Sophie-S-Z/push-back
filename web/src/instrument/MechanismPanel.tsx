@@ -1,11 +1,11 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect } from 'react'
-import { copy } from '../app/copy'
+import { copy, fmt } from '../app/copy'
 import type { FeatureItem, Gate, Outcome, Phase, RoundKind } from '../app/types'
-import { NONE, num, percent, scale } from '../app/format'
+import { NONE, percent, scale } from '../app/format'
 import { BAR_GROW_S, BAR_STAGGER_S, EASE_OUT, ENTER_S, REDUCED, RISK_COUNT_S } from '../app/motion'
 import { Empty } from '../ui/Empty'
-import { readFeatures } from './readFeatures'
+import { direction, labelKind, readFeatures } from './readFeatures'
 
 interface MechanismPanelProps {
   gate: Gate
@@ -18,11 +18,11 @@ interface MechanismPanelProps {
   onOpenEvidence: () => void
 }
 
-/** id · label · before · after · change, shared by the header and every row. */
-const COLUMNS = 'grid grid-cols-[40px_minmax(0,1fr)_40px_40px_minmax(128px,0.7fr)] gap-x-4'
+/** What the signal is · which way it moved · the before-to-after arrow. */
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_104px_minmax(96px,0.55fr)] gap-x-4'
 // The five largest changes are listed, and the written summary reads those same five.
 const VISIBLE_ROWS = 5
-const ROW_SLOTS = 'min-h-[120px]' // 5 rows of 24 px, reserved so nothing shifts when features land
+const ROW_SLOTS = 'min-h-[140px]' // 5 rows of 28 px, reserved so nothing shifts when features land
 
 /** PRD 8.5: counts from 0 to the value in 400 ms. */
 function RiskReading({ risk }: { risk: number | null }) {
@@ -100,23 +100,39 @@ function ChangeBar({ item, x, index }: { item: FeatureItem; x: (v: number) => nu
   )
 }
 
+/** The signal in plain words: its description, the words it lights up on, or "unlabeled". */
+function SignalName({ label }: { label: string }) {
+  const read = labelKind(label)
+  if (read.kind === 'named') return <span className="truncate first-letter:uppercase">{read.text}</span>
+  if (read.kind === 'unlabeled') return <span className="truncate text-muted">{copy.mechanism.unlabeled}</span>
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap">
+      <span className="text-muted">{copy.mechanism.tokens}</span>
+      {read.tokens.map((t) => (
+        <span key={t} className="type-data rounded-md border border-line px-1.5 leading-5">
+          {t}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => number; index: number }) {
   const reduced = useReducedMotion() ?? false
-  const { id, label, before, after } = item
+  const dir = direction(item)
+  const name = fmt(copy.mechanism.signal, { id: item.id })
+  const switched = dir === 'on' || dir === 'off'
   return (
     <motion.li
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reduced ? REDUCED : { duration: ENTER_S, delay: index * BAR_STAGGER_S }}
-      aria-label={`${label}, ${copy.mechanism.before} ${num(before, 0)}, ${copy.mechanism.after} ${num(after, 0)}`}
-      className={`${COLUMNS} h-6 items-center`}
+      aria-label={`${item.label}: ${copy.mechanism.direction[dir]} (${name})`}
+      title={`${name}: ${item.label}`}
+      className={`${COLUMNS} type-note h-7 items-center`}
     >
-      <span className="type-data text-muted">{id}</span>
-      <span className="type-data truncate font-sans" title={label}>
-        {label}
-      </span>
-      <span className="type-data text-right text-muted">{num(before, 0)}</span>
-      <span className="type-data text-right">{num(after, 0)}</span>
+      <SignalName label={item.label} />
+      <span className={switched ? 'text-text' : 'text-muted'}>{copy.mechanism.direction[dir]}</span>
       <ChangeBar item={item} x={x} index={index} />
     </motion.li>
   )
@@ -126,17 +142,6 @@ function FeatureRow({ item, x, index }: { item: FeatureItem; x: (v: number) => n
 function sharedScale(items: FeatureItem[]) {
   const values = items.flatMap((f) => [f.before, f.after])
   return scale(Math.min(0, ...values), Math.max(0, ...values))
-}
-
-function ZeroTick({ at }: { at: number }) {
-  const align = at < 8 ? 'translate-x-0' : at > 92 ? '-translate-x-full' : '-translate-x-1/2'
-  return (
-    <span className="relative block h-4">
-      <span className={`absolute ${align}`} style={{ left: `${at}%` }}>
-        {copy.mechanism.changeCol}
-      </span>
-    </span>
-  )
 }
 
 function emptyText(phase: Phase, features: FeatureItem[] | null): string | null {
@@ -151,15 +156,10 @@ export function Features({ phase, features }: { phase: Phase; features: FeatureI
   const empty = emptyText(phase, items)
   return (
     <section aria-labelledby="features-title" className="flex flex-col gap-2">
-      <div className={`${COLUMNS} type-label text-muted`}>
-        <h3 id="features-title" className="col-span-2 whitespace-nowrap">
-          {copy.mechanism.featuresTitle}
-        </h3>
-        <span className="text-right">{copy.mechanism.before}</span>
-        <span className="text-right">{copy.mechanism.after}</span>
-        {x ? <ZeroTick at={x(0)} /> : <span />}
-      </div>
-      <p className="type-note -mt-1 text-muted">{copy.mechanism.legend}</p>
+      <h2 id="features-title" className="type-body font-medium">
+        {copy.mechanism.featuresTitle}
+      </h2>
+      <p className="type-note -mt-1 text-pretty text-muted">{copy.mechanism.legend}</p>
       <div className={ROW_SLOTS}>
         {items && x && (
           <ol key={items.map((f) => f.id).join()}>
@@ -191,7 +191,10 @@ function Reading({ gate, items, outcome, kind, onOpenEvidence }: {
       aria-live="polite"
       className="flex flex-col gap-1 border-t border-line pt-3"
     >
-      <p className="type-note text-pretty">{readFeatures(items.slice(0, VISIBLE_ROWS), outcome, kind).join(' ')}</p>
+      <p className="type-note text-pretty">
+        <span className="font-medium">{copy.mechanism.meaningTitle}</span>{' '}
+        {readFeatures(items.slice(0, VISIBLE_ROWS), outcome, kind).join(' ')}
+      </p>
       {gate === 'fail' && (
         <p className="type-note text-muted">
           {copy.mechanism.failNote}{' '}
@@ -214,7 +217,6 @@ export function MechanismPanel({ gate, phase, risk, features, outcome, kind, onO
   const shown = phase === 'verdict' && features !== null && features.length > 0 ? features : null
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="type-label -mb-2 text-muted">{copy.mechanism.title}</h2>
       {gate === 'pass' && <RiskReading risk={risk} />}
       <Features phase={phase} features={features} />
       {shown && <Reading gate={gate} items={shown} outcome={outcome} kind={kind} onOpenEvidence={onOpenEvidence} />}

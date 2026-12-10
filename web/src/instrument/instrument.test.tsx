@@ -23,6 +23,8 @@ const panel = (gate: Gate) =>
 describe('FR-14: the gate alone sets the mechanism panel mode', () => {
   it('pass shows the risk reading and no failure note', () => {
     const html = panel('pass')
+    expect(html).toContain(copy.mechanism.direction.up)
+    expect(html).toContain(copy.mechanism.meaningTitle)
     expect(html).toContain(copy.mechanism.risk)
     expect(html).not.toContain(copy.mechanism.failNote)
     expect(html).toContain('apology')

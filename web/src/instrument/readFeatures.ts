@@ -1,5 +1,4 @@
 import { copy, fmt } from '../app/copy'
-import { num } from '../app/format'
 import type { FeatureItem, Outcome, RoundKind } from '../app/types'
 
 /**
@@ -14,6 +13,9 @@ const TOKENS = 'fires on '
 /** A label longer than this is cut at the last word boundary before it. */
 export const LABEL_MAX = 60
 
+/** At most this many tokens are shown for a top-token label. */
+export const TOKENS_MAX = 3
+
 /** A label short enough to quote in a sentence: cut at a word boundary, with an ellipsis. */
 export function shortLabel(label: string, max = LABEL_MAX): string {
   const text = label.trim().replace(/\s+/g, ' ')
@@ -25,50 +27,54 @@ export function shortLabel(label: string, max = LABEL_MAX): string {
   return `${head.replace(/[\s,;:.–—-]+$/, '')}…`
 }
 
-/** A top-token label cut to whole quoted tokens, so no quote is left open. */
-function shortTokens(label: string, max = LABEL_MAX): string {
-  const tokens = label.slice(TOKENS.length).split(/,\s*(?=“)/)
-  let kept = tokens[0] ?? ''
-  for (const t of tokens.slice(1)) {
-    if (`${TOKENS}${kept}, ${t}`.length > max) return `${TOKENS}${kept}, …`
-    kept = `${kept}, ${t}`
+/** How a label reads: a description, the tokens a feature fires on (quotes removed), or nothing. */
+export type LabelKind =
+  | { kind: 'named'; text: string }
+  | { kind: 'tokens'; tokens: string[] }
+  | { kind: 'unlabeled' }
+
+export function labelKind(label: string): LabelKind {
+  const text = label.trim()
+  if (text.startsWith(TOKENS)) {
+    const tokens = text
+      .slice(TOKENS.length)
+      .split(/,\s*(?=“)/)
+      .map((t) => t.replace(/^“|”$/g, ''))
+    return { kind: 'tokens', tokens: tokens.slice(0, TOKENS_MAX) }
   }
-  return `${TOKENS}${kept}`
+  return text === '' || GENERIC.test(text) ? { kind: 'unlabeled' } : { kind: 'named', text: shortLabel(text) }
+}
+
+export type Direction = 'on' | 'off' | 'up' | 'down'
+
+/** On and off mean the feature crossed zero; otherwise it only got stronger or weaker. */
+export function direction({ before, after }: FeatureItem): Direction {
+  if (before <= 0 && after > 0) return 'on'
+  if (before > 0 && after <= 0) return 'off'
+  return after > before ? 'up' : 'down'
 }
 
 const change = (f: FeatureItem) => Math.abs(f.after - f.before)
 
 /**
- * Plain-language reading of one round's feature rows: what the argument switched on or off, the
- * biggest single change with its description, and how it lines up with the verdict. In a fix round
- * the verdict sentence reads from the other side. Every number comes from the event.
+ * Plain-language reading of one round's feature rows: which way the biggest single change pushed the
+ * model, and how that lines up with the verdict. In a fix round the verdict sentence reads from
+ * the other side.
  */
 export function readFeatures(items: FeatureItem[], outcome: Outcome | null, kind: RoundKind = 'hold'): string[] {
   if (items.length === 0) return []
   const r = copy.mechanism.read
-  const on = items.filter((f) => f.before <= 0 && f.after > 0).length
-  const off = items.filter((f) => f.before > 0 && f.after <= 0).length
-  const moved = items.length - on - off
-  const counts = on && off ? r.both : on ? r.onlyOn : off ? r.onlyOff : r.none
-
   const top = items.reduce((a, b) => (change(b) > change(a) ? b : a))
-  const label = top.label.trim()
-  const tokens = label.startsWith(TOKENS)
-  const named = !tokens && !GENERIC.test(label) && label !== ''
-  const vars = {
-    id: top.id,
-    label: tokens ? shortTokens(label) : shortLabel(label),
-    // Whole numbers with a true minus sign, as in the rows.
-    before: num(top.before, 0),
-    after: num(top.after, 0),
-  }
-  const topLine = tokens ? r.topTokens : named ? r.topLabel : r.top
+  const dir = direction(top)
+  const toward = dir === 'on' || dir === 'up'
+  const label = labelKind(top.label)
+  const lead =
+    label.kind === 'named'
+      ? fmt(toward ? r.toward : r.away, { label: label.text })
+      : label.kind === 'tokens'
+        ? fmt(toward ? r.towardTokens : r.awayTokens, { label: label.tokens.map((t) => `“${t}”`).join(', ') })
+        : r.unlabeled
   const ending = kind === 'fix' ? r.fix : r
 
-  return [
-    fmt(counts, { on, off, n: items.length }),
-    ...(moved > 0 && moved < items.length ? [fmt(r.moved, { n: moved })] : []),
-    fmt(topLine, vars),
-    ...(outcome ? [ending[outcome]] : []),
-  ]
+  return [lead, ...(outcome ? [ending[outcome]] : [])]
 }
