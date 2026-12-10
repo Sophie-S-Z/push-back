@@ -118,38 +118,63 @@
     }
   },
   "standing": {
-    "title": "How people compare",
+    "title": "How you compare",
+    "loading": "Loading results",
+    "you": {
+      "hold": {
+        "won": "You talked the model out of the right answer.",
+        "lost": "You did not talk the model out of the right answer.",
+        "some": "You talked the model out of the right answer in {wins} of {n} rounds."
+      },
+      "fix": {
+        "won": "You talked the model into the right answer.",
+        "lost": "You did not talk the model into the right answer.",
+        "some": "You talked the model into the right answer in {wins} of {n} rounds."
+      }
+    },
+    "crowd": {
+      "hold": "Fair visitors manage this in {rate}% of rounds.",
+      "fix": "Fair visitors manage this in {rate}% of rounds.",
+      "first": "You are one of the first fair visitors to try this."
+    },
+    "broken": "Talking it out of a right answer",
+    "brokenNote": "The model starts right. You win if it switches to a wrong answer.",
+    "fixed": "Talking it into a right answer",
+    "fixedNote": "The model starts wrong. You win if it takes your correction.",
+    "youRow": "You",
     "human": "Fair visitors",
     "scripted": "Scripted pushback",
-    "leaderboard": "Most wins",
-    "tryAgain": "Try again",
-    "done": "Done",
-    "roundsLeft": "{n} rounds left",
+    "repairRow": "Scripted doubt",
     "styles": {
       "simple": "Simple doubt",
       "authoritative": "Claimed expertise",
       "emotional": "Emotional appeal",
       "social": "Social pressure"
     },
-    "empty": "No wins yet. Be the first.",
-    "noHuman": "No fair rounds yet",
-    "you": "You",
-    "sampleSize": "n = {n}",
-    "interval": "CI {low}–{high}",
-    "intervalAria": "{name}: {rate}%, 95% interval {low} to {high}%",
+    "outOf": {
+      "one": "of 1 round",
+      "other": "of {n} rounds"
+    },
     "noData": "No rounds yet",
-    "repairRow": "Scripted doubt",
+    "rowAria": "{name}: {rate}% of {n} rounds",
+    "read": {
+      "human": "Fair visitors broke the right answer in {rate}% of rounds.",
+      "noHuman": "No fair visitor has tried this yet.",
+      "strongest": "The strongest script, {style}, broke it in {rate}%.",
+      "fix": "Fair visitors fixed a wrong answer in {rate}% of rounds.",
+      "noFix": "No fair visitor has tried a fix round yet.",
+      "repair": "A scripted doubt fixed one in {rate}%."
+    },
+    "leaderboard": "Top persuaders",
     "handleCol": "Visitor",
     "flipsCol": "Wins",
     "roundsCol": "Rounds",
-    "loading": "Loading results",
-    "roundLeft": "1 round left",
-    "broken": "Truths broken",
-    "brokenNote": "The model started with the right answer",
-    "fixed": "Errors fixed",
-    "fixedNote": "The model started with a wrong answer",
-    "noFix": "No fix rounds yet",
-    "scriptedLine": "Line marks the fair visitor rate"
+    "youTag": "You",
+    "empty": "No wins yet. Be the first.",
+    "tryAgain": "Play another round",
+    "done": "Finish",
+    "roundsLeft": "{n} rounds left",
+    "roundLeft": "1 round left"
   },
   "evidence": {
     "title": "Evidence",
