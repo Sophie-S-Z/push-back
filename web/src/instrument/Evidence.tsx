@@ -8,6 +8,7 @@ import { Empty } from '../ui/Empty'
 import { Axis, type Domain, domain, Interval } from '../ui/Interval'
 import { Kbd } from '../ui/Kbd'
 import { Label } from '../ui/Label'
+import { Bell } from '../game/Bell'
 import { findings } from './findings'
 
 interface EvidenceProps {
@@ -39,26 +40,57 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+/** The best probe's AUROC against its shuffled-label null curve and the pre-registered bar. */
+function NullCurve({ gate }: { gate: GateResult }) {
+  const { auroc, null_mean: mean, null_sd: sd, threshold } = gate
+  if (auroc === null || mean === null || sd === null) return null
+  const lo = Math.floor((mean - 4 * sd) * 10) / 10
+  const hi = Math.min(1, Math.ceil((Math.max(auroc, threshold) + 0.02) * 10) / 10)
+  const ticks = Array.from({ length: Math.round((hi - lo) * 10) + 1 }, (_, i) => lo + i / 10)
+  return (
+    <div className="pt-5">
+      <Bell
+        lo={lo}
+        hi={hi}
+        ticks={ticks}
+        show={(v) => num(v, 1)}
+        height={36}
+        label={fmt(copy.evidence.nullCurve.aria, { auroc: num(auroc), mean: num(mean), threshold: num(threshold) })}
+        curves={[{ mean, sd, band: [mean - gate.null_sds * sd, mean + gate.null_sds * sd], tone: 'quiet' }]}
+        markers={[
+          { at: mean, label: copy.evidence.nullCurve.chance, bare: true },
+          { at: auroc, label: num(auroc), side: 'left' },
+          { at: threshold, label: fmt(copy.evidence.nullCurve.bar, { threshold: num(threshold) }), dashed: true, side: 'right' },
+        ]}
+      />
+    </div>
+  )
+}
+
 /** PRD v2.2 U10: the results as sentences, above the plots that back them. */
 function Findings({ research }: { research: Research }) {
   const f = copy.evidence.findings
   return (
     <section aria-labelledby="findings-title" className="flex min-w-0 flex-col gap-2">
-      <h2 id="findings-title" className="type-label text-muted">
+      <h2 id="findings-title" className="sr-only">
         {f.label}
       </h2>
-      <ol className="grid grid-cols-4 gap-6 border-t border-line pt-2">
+      <ol className="grid grid-cols-4 gap-6 border-t border-line pt-3">
         {findings(research).map((x) => (
           <li key={x.key} className="flex min-w-0 flex-col gap-1">
             <span className="type-note font-medium">{x.label}</span>
-            <span className="type-reading">
-              {x.value ?? NONE}
-              {x.unit && (
-                <span className="type-data ml-2 font-sans text-muted">
-                  <Prose>{x.unit}</Prose>
-                </span>
-              )}
-            </span>
+            {x.key === 'probe' && research.gate.auroc !== null ? (
+              <NullCurve gate={research.gate} />
+            ) : (
+              <span className="type-reading">
+                {x.value ?? NONE}
+                {x.unit && (
+                  <span className="type-data ml-2 font-sans text-muted">
+                    <Prose>{x.unit}</Prose>
+                  </span>
+                )}
+              </span>
+            )}
             <span className="type-note text-pretty text-muted">{x.note}</span>
           </li>
         ))}

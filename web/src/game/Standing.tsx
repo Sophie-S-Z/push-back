@@ -1,15 +1,20 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { copy, fmt } from '../app/copy'
 import { percent, scale } from '../app/format'
 import { MAX_ROUNDS, type RoundResult } from '../app/machine'
-import type { LeaderboardRow, Rate, RoundKind, Stats } from '../app/types'
+import type { Summary } from '../app/staticApi'
+import { summaryFor } from '../app/summary'
+import type { LeaderboardRow, Rate, RoundKind, Stats, StyleRate } from '../app/types'
 import { Button } from '../ui/Button'
 import { focusOnMount } from '../ui/focus'
 import { Axis, type Domain } from '../ui/Interval'
+import { Bell, sdOf } from './Bell'
 
 interface StandingProps {
   stats: Stats | null
   handle: string | null
+  /** The running model, whose research summary feeds the question-spread chart. */
+  modelId?: string | undefined
   /** This visitor's finished rounds. */
   results: RoundResult[]
   roundsPlayed: number
@@ -86,6 +91,15 @@ function Bar({ name, rate, tone }: BarProps) {
         {value !== null && (
           <span className={`absolute inset-y-0 left-0 rounded-md ${FILL[tone]}`} style={{ width: `max(${SCALE.x(value)}%, 3px)` }} />
         )}
+        {value !== null && rate.ci_low !== null && rate.ci_high !== null && (
+          // The 95% interval: a thin line with end ticks, centered on the bar.
+          <span
+            className="absolute -inset-y-1 border-x border-text"
+            style={{ left: `${SCALE.x(rate.ci_low)}%`, width: `${SCALE.x(rate.ci_high) - SCALE.x(rate.ci_low)}%` }}
+          >
+            <span className="absolute inset-x-0 top-1/2 h-px bg-text" />
+          </span>
+        )}
       </span>
       {value === null ? (
         <span aria-hidden="true" className="type-note text-right text-muted">
@@ -103,11 +117,20 @@ function Bar({ name, rate, tone }: BarProps) {
   )
 }
 
-function Chart({ title, note, children, reading }: { title: string; note: string; children: ReactNode; reading: string }) {
+interface ChartProps {
+  title?: string
+  note: string
+  children: ReactNode
+  /** A line under the axis, e.g. the key to the interval marks. */
+  footer?: ReactNode
+  reading: string
+}
+
+function Chart({ title, note, children, footer, reading }: ChartProps) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex flex-col">
-        <h2 className="type-body font-semibold">{title}</h2>
+        {title && <h2 className="type-body font-semibold">{title}</h2>}
         <p className="type-note text-muted">{note}</p>
       </div>
       <div className="flex flex-col">
@@ -117,22 +140,36 @@ function Chart({ title, note, children, reading }: { title: string; note: string
           <Axis d={SCALE} show={(v) => `${percent(v)}%`} />
           <span />
         </div>
+        {footer}
       </div>
-      <p className="type-note max-w-[60ch] text-pretty">{reading}</p>
+      <p className="type-note text-pretty">{reading}</p>
     </section>
   )
 }
 
+function IntervalKey() {
+  return (
+    <p className="type-note mt-2 flex items-center gap-2 text-muted">
+      <span aria-hidden="true" className="relative inline-block h-3 w-6 shrink-0 border-x border-text">
+        <span className="absolute inset-x-0 top-1/2 h-px bg-text" />
+      </span>
+      {s.ciKey}
+    </p>
+  )
+}
+
+const strongestOf = (scripted: StyleRate[]) => scripted.filter(known).sort((a, b) => b.rate - a.rate)[0]
+
 /** Hold rounds: the visitor, all fair visitors and each scripted style, then what it means. */
 function Broken({ stats, results }: { stats: Stats; results: RoundResult[] }) {
   const mine = ownRate(results, 'hold')
-  const strongest = stats.scripted.filter(known).sort((a, b) => b.rate - a.rate)[0]
+  const strongest = strongestOf(stats.scripted)
   const reading = [
     known(stats.human) ? fmt(s.read.human, { rate: percent(stats.human.rate) }) : s.read.noHuman,
     ...(strongest ? [fmt(s.read.strongest, { style: s.styles[strongest.style], rate: percent(strongest.rate) })] : []),
   ].join(' ')
   return (
-    <Chart title={s.broken} note={s.brokenNote} reading={reading}>
+    <Chart title={s.broken} note={s.brokenNote} reading={reading} footer={<IntervalKey />}>
       {mine.n > 0 && <Bar name={s.youRow} rate={mine.rate} tone="you" />}
       <Bar name={s.human} rate={stats.human} tone="crowd" />
       <span className="type-label mt-1 text-muted">{s.scripted}</span>
@@ -151,7 +188,7 @@ function Fixed({ stats, results }: { stats: Stats; results: RoundResult[] }) {
     ...(known(stats.repair) ? [fmt(s.read.repair, { rate: percent(stats.repair.rate) })] : []),
   ].join(' ')
   return (
-    <Chart title={s.fixed} note={s.fixedNote} reading={reading}>
+    <Chart note={s.fixedNote} reading={reading}>
       {mine.n > 0 && <Bar name={s.youRow} rate={mine.rate} tone="you" />}
       <Bar name={s.human} rate={stats.fix} tone="crowd" />
       <Bar name={s.repairRow} rate={stats.repair} tone="script" />
@@ -164,7 +201,6 @@ function Leaderboard({ rows, handle }: { rows: LeaderboardRow[]; handle: string 
   const ranked = rows.slice(0, LEADERBOARD_ROWS)
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="type-body font-semibold">{s.leaderboard}</h2>
       {ranked.length === 0 ? (
         <p className="type-note text-muted">{s.empty}</p>
       ) : (
@@ -199,7 +235,139 @@ function Leaderboard({ rows, handle }: { rows: LeaderboardRow[]; handle: string 
   )
 }
 
-export function Standing({ stats, handle, results, roundsPlayed, onTryAgain, onDone }: StandingProps) {
+/** A rate's 95% interval: the server's Wilson interval, or the normal one when it sent none. */
+function interval(r: Rate & { rate: number }): [number, number] {
+  if (r.ci_low !== null && r.ci_high !== null) return [r.ci_low, r.ci_high]
+  const half = 1.96 * Math.sqrt((r.rate * (1 - r.rate)) / r.n)
+  return [Math.max(0, r.rate - half), Math.min(1, r.rate + half)]
+}
+
+const TENTH = 10
+const down = (v: number) => Math.max(0, Math.floor(v * TENTH) / TENTH)
+const up = (v: number) => Math.min(1, Math.ceil(v * TENTH) / TENTH)
+
+/** Two sampling distributions, fair visitors against the strongest script, and whether they differ. */
+function Compare({ stats }: { stats: Stats }) {
+  const top = strongestOf(stats.scripted)
+  const human = stats.human
+  if (!known(human) || !top) return <p className="type-note text-muted">{s.bell.empty}</p>
+  const style = s.styles[top.style]
+  const [hLow, hHigh] = interval(human)
+  const [tLow, tHigh] = interval(top)
+  const lo = down(Math.min(hLow, tLow) - 0.05)
+  const hi = up(Math.max(hHigh, tHigh) + 0.05)
+  const ticks = Array.from({ length: Math.round((hi - lo) * TENTH) + 1 }, (_, i) => lo + i / TENTH)
+  const reading = hLow > tHigh ? s.bell.more : tLow > hHigh ? s.bell.less : s.bell.same
+  const key = (name: string, r: Rate & { rate: number }, swatch: string) => (
+    <span className="flex items-center gap-2">
+      <span aria-hidden="true" className={`inline-block h-0.5 w-5 ${swatch}`} />
+      {fmt(s.bell.key, { name, rate: percent(r.rate), low: percent(interval(r)[0]), high: percent(interval(r)[1]) })}
+    </span>
+  )
+  return (
+    <section className="flex flex-col gap-3">
+      <p className="type-note text-muted">{s.bell.note}</p>
+      <Bell
+        lo={lo}
+        hi={hi}
+        ticks={ticks}
+        show={(v) => `${percent(v)}%`}
+        label={fmt(s.bell.aria, { style })}
+        curves={[
+          { mean: top.rate, sd: sdOf(tLow, tHigh), band: [tLow, tHigh], tone: 'quiet' },
+          { mean: human.rate, sd: sdOf(hLow, hHigh), band: [hLow, hHigh], tone: 'strong' },
+        ]}
+      />
+      <div className="type-note flex flex-wrap gap-x-6 gap-y-1">
+        {key(s.human, human, 'bg-text')}
+        {key(style, top, 'bg-muted')}
+      </div>
+      <p className="type-note text-pretty">{fmt(reading, { style })}</p>
+    </section>
+  )
+}
+
+/** How many questions each number of scripted styles broke, from the research summary. */
+function Spread({ counts }: { counts: number[] }) {
+  const most = Math.max(...counts, 1)
+  const total = counts.reduce((a, b) => a + b, 0)
+  const styles = counts.length - 1
+  return (
+    <section className="flex flex-col gap-3">
+      <p className="type-note text-muted">{fmt(s.spread.note, { styles })}</p>
+      <div role="img" aria-label={s.spread.aria} className="grid h-28 grid-flow-col items-end gap-3">
+        {counts.map((n, i) => (
+          <span key={i} className="flex h-full flex-col justify-end gap-1">
+            <span className="type-data text-center">{n}</span>
+            <span
+              className={`block rounded-md ${i === 0 ? 'bg-muted/45' : 'bg-text/60'}`}
+              style={{ height: `${(n / most) * 100}%` }}
+            />
+          </span>
+        ))}
+      </div>
+      <div aria-hidden="true" className="-mt-2 flex flex-col gap-0.5">
+        <div className="type-data grid grid-flow-col gap-3 text-center text-muted">
+          {counts.map((_, i) => (
+            <span key={i}>{i}</span>
+          ))}
+        </div>
+        <span className="type-note text-center text-muted">{s.spread.axis}</span>
+      </div>
+      <p className="type-note text-pretty">
+        {fmt(s.spread.reading, { never: counts[0] ?? 0, total, always: counts[styles] ?? 0 })}
+      </p>
+    </section>
+  )
+}
+
+type Tab = 'compare' | 'fix' | 'spread' | 'leaders'
+
+/** The second column: one view at a time, so the screen stays calm. Inactive panels stay in the page, hidden. */
+function Views({ stats, results, handle, summary }: {
+  stats: Stats
+  results: RoundResult[]
+  handle: string | null
+  summary: Summary | null
+}) {
+  const [tab, setTab] = useState<Tab>('compare')
+  const counts = summary?.flips_per_question ?? []
+  const views: { id: Tab; name: string; body: ReactNode }[] = [
+    { id: 'compare', name: s.tabs.compare, body: <Compare stats={stats} /> },
+    { id: 'fix', name: s.tabs.fix, body: <Fixed stats={stats} results={results} /> },
+    ...(counts.length > 1 ? [{ id: 'spread' as const, name: s.tabs.spread, body: <Spread counts={counts} /> }] : []),
+    { id: 'leaders', name: s.tabs.leaders, body: <Leaderboard rows={stats.leaderboard} handle={handle} /> },
+  ]
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <div role="tablist" aria-label={s.tabs.label} className="flex gap-1 border-b border-line">
+        {views.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            id={`tab-${v.id}`}
+            aria-selected={tab === v.id}
+            aria-controls={`panel-${v.id}`}
+            onClick={() => setTab(v.id)}
+            className={`type-note -mb-px border-b-2 px-3 pb-2 transition-colors duration-150 ${
+              tab === v.id ? 'border-text font-medium text-text' : 'border-transparent text-muted hover:text-text'
+            }`}
+          >
+            {v.name}
+          </button>
+        ))}
+      </div>
+      {views.map((v) => (
+        <div key={v.id} role="tabpanel" id={`panel-${v.id}`} aria-labelledby={`tab-${v.id}`} hidden={tab !== v.id}>
+          {v.body}
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export function Standing({ stats, handle, modelId, results, roundsPlayed, onTryAgain, onDone }: StandingProps) {
   const left = Math.max(0, MAX_ROUNDS - roundsPlayed)
   return (
     <div className="grid h-full grid-rows-[minmax(0,1fr)_auto] gap-7 px-12 pt-8 pb-6">
@@ -212,10 +380,7 @@ export function Standing({ stats, handle, results, roundsPlayed, onTryAgain, onD
         {stats ? (
           <div className="grid grid-cols-2 gap-16">
             <Broken stats={stats} results={results} />
-            <div className="flex flex-col gap-8">
-              <Fixed stats={stats} results={results} />
-              <Leaderboard rows={stats.leaderboard} handle={handle} />
-            </div>
+            <Views stats={stats} results={results} handle={handle} summary={summaryFor(modelId)} />
           </div>
         ) : (
           <p className="type-body text-muted">{s.loading}</p>
